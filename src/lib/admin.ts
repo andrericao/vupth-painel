@@ -224,6 +224,12 @@ export const ligarAsaas = (connected: boolean) =>
 export const lerValorMinimo = () => api<{ min_price: number }>("/admin/settings/service-min-price");
 export const mudarValorMinimo = (min_price: number) =>
   api<{ min_price: number }>("/admin/settings/service-min-price", { method: "PUT", body: { min_price } });
+export const MOTIVOS_ESTORNO = ["CLIENT_CANCELLED", "PROFESSIONAL_NO_SHOW", "NOT_FINISHED", "DOUBLE_PAYMENT", "DISPUTED"] as const;
+export type MotivoEstorno = (typeof MOTIVOS_ESTORNO)[number];
+export type Estorno = { attendance_id: string; refunded_at: string; reason: MotivoEstorno; asaas_status?: string; penalties_released: number };
+/** Estorno total da cobrança paga de um atendimento (ADMIN com 2º fator). */
+export const estornarAtendimento = (id: string, reason: MotivoEstorno) =>
+  api<Estorno>(`/admin/attendances/${id}/refund`, { method: "POST", body: { reason } });
 export const lerRelatorioAsaas = () => api<RelatorioAsaas>("/admin/finance/asaas/sandbox/report");
 export const listarSuporte = (page: number) =>
   api<Pagina<MensagemSuporte>>(`/admin/support/messages${consulta({ page, size: TAMANHO_PAGINA })}`);

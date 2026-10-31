@@ -37,6 +37,7 @@ jest.mock("../../lib/admin", () => ({
   lerSaldoDoApp: jest.fn(),
   lerConexaoAsaas: jest.fn(),
   ligarAsaas: jest.fn(),
+  estornarAtendimento: jest.fn(),
   lerValorMinimo: jest.fn(),
   mudarValorMinimo: jest.fn(),
   lerRelatorioAsaas: jest.fn(),
@@ -760,6 +761,43 @@ describe("Asaas", () => {
     expect(screen.getByText("R$ 32,90")).toBeTruthy();
     expect(screen.queryByTestId("diferenca-pay_1")).toBeNull();
     expect(screen.getByText("Diferença: 5 centavo(s)")).toBeTruthy();
+  });
+
+  it("estorna a cobrança paga: motivo, aviso, confirmação; mostra o erro do servidor", async () => {
+    const paga = { ...c, attendance_id: "att-1", list_price: 30 };
+    m.lerConexaoAsaas.mockResolvedValue({ connected: true, mode: "SANDBOX", configured: true });
+    m.lerRelatorioAsaas.mockResolvedValue({ payments: [paga, { ...c, payment_id: "pay_x", attendance_id: "att-2", status: "REFUNDED" }, { ...c, payment_id: "pay_y" }], totals });
+    m.estornarAtendimento.mockRejectedValueOnce(new ApiError(409, "REFUND_NOT_ALLOWED", "não pode")).mockResolvedValueOnce({
+      attendance_id: "att-1",
+      refunded_at: "2026-10-31T12:00:00-03:00",
+      reason: "DISPUTED",
+      penalties_released: 1,
+    });
+    render(<Asaas />);
+    await screen.findByTestId("cobranca-pay_1");
+    expect(screen.queryByTestId("estornar-pay_x")).toBeNull();
+    expect(screen.queryByTestId("estornar-pay_y")).toBeNull();
+    fireEvent.press(screen.getByTestId("estornar-pay_1"));
+    expect(screen.getByText(/multa do cliente volta a ficar pendente e o cupom usado não volta/)).toBeTruthy();
+    fireEvent.press(screen.getByTestId("confirmar-estorno-pay_1"));
+    expect(m.estornarAtendimento).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByTestId("motivo-pay_1-DISPUTED"));
+    fireEvent.press(screen.getByTestId("confirmar-estorno-pay_1"));
+    await waitFor(() => expect(m.estornarAtendimento).toHaveBeenCalledWith("att-1", "DISPUTED"));
+    expect(await screen.findByText(/não pode/)).toBeTruthy();
+    fireEvent.press(screen.getByTestId("confirmar-estorno-pay_1"));
+    expect(await screen.findByText(/Estornado: pay_1\. 1 multa\(s\) voltou a pendente/)).toBeTruthy();
+  });
+
+  it("cancelar fecha o estorno sem chamar o servidor", async () => {
+    m.lerConexaoAsaas.mockResolvedValue({ connected: true, mode: "SANDBOX", configured: true });
+    m.lerRelatorioAsaas.mockResolvedValue({ payments: [{ ...c, attendance_id: "att-1" }], totals });
+    m.estornarAtendimento.mockClear();
+    render(<Asaas />);
+    fireEvent.press(await screen.findByTestId("estornar-pay_1"));
+    fireEvent.press(screen.getByTestId("cancelar-estorno-pay_1"));
+    expect(screen.getByTestId("estornar-pay_1")).toBeTruthy();
+    expect(m.estornarAtendimento).not.toHaveBeenCalled();
   });
 
   it("desconectado, modo real e sem cobranças", async () => {
