@@ -219,6 +219,11 @@ export const confirmarPagamentoDeMulta = (id: string) =>
   api<PagamentoDeMulta>(`/admin/penalty-payments/${id}/paid`, { method: "POST" });
 export const lerSaldoDoApp = () => api<SaldoDoApp>("/admin/finance/app-balance");
 export const lerConexaoAsaas = () => api<ConexaoAsaas>("/admin/settings/asaas-connection");
+export const ligarAsaas = (connected: boolean) =>
+  api<ConexaoAsaas>("/admin/settings/asaas-connection", { method: "PUT", body: { connected } });
+export const lerValorMinimo = () => api<{ min_price: number }>("/admin/settings/service-min-price");
+export const mudarValorMinimo = (min_price: number) =>
+  api<{ min_price: number }>("/admin/settings/service-min-price", { method: "PUT", body: { min_price } });
 export const lerRelatorioAsaas = () => api<RelatorioAsaas>("/admin/finance/asaas/sandbox/report");
 export const listarSuporte = (page: number) =>
   api<Pagina<MensagemSuporte>>(`/admin/support/messages${consulta({ page, size: TAMANHO_PAGINA })}`);
@@ -248,6 +253,7 @@ export const PERMISSAO_DA_ROTA: Record<string, string> = {
   "/contas": "FINANCE",
   "/saldo": "FINANCE",
   "/asaas": "FINANCE",
+  "/configuracoes": "FINANCE",
   "/multas": "FINANCE",
   "/multas-a-confirmar": "FINANCE",
   "/suporte": "SUPPORT",

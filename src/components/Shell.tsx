@@ -21,6 +21,7 @@ import {
   PanelLeftOpen,
   ScrollText,
   ShieldCheck,
+  Settings,
   Store,
   Sun,
   Users,
@@ -52,6 +53,7 @@ export const MENU: ItemMenu[] = [
   { rota: "/alertas", nome: "Alertas", Icone: Bell },
   { rota: "/auditoria", nome: "Auditoria", Icone: ScrollText },
   { rota: "/acessos", nome: "Acessos", Icone: ShieldCheck },
+  { rota: "/configuracoes", nome: "Configurações", Icone: Settings },
 ];
 
 // O V da Design (vupth-docs/fontes/design/marca/v-branco.png, 612×512), branco sobre transparente.

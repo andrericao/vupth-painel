@@ -1,0 +1,130 @@
+import { useState } from "react";
+import { Text, View } from "react-native";
+
+import { Dica, Leitura, Titulo } from "../components/leitura";
+import { Aviso, Botao, Campo, Cartao, Estado } from "../components/ui";
+import { ligarAsaas, lerConexaoAsaas, lerValorMinimo, mudarValorMinimo } from "../lib/admin";
+import { formatarReais } from "../lib/format";
+import { mensagemDe, useCarga } from "../lib/useCarga";
+
+export const DICA_ASAAS =
+  "Liga e desliga o pagamento pelo Asaas nos apps, sem deploy. A chave e o endereço (teste ou real) ficam no servidor; aqui só se liga ou desliga.";
+export const DICA_MINIMO =
+  "O menor preço de serviço que o profissional pode cadastrar sem aviso. O Partner lê este valor.";
+
+/** Converte "5", "5,5" ou "5,50" em número; vazio ou inválido vira null. */
+export function lerValor(texto: string): number | null {
+  const t = texto.trim().replace(",", ".");
+  if (!/^\d+(\.\d{1,2})?$/.test(t)) return null;
+  return Number(t);
+}
+
+/** Configurações: o Asaas ligado ou desligado, o valor mínimo do serviço e o atalho das permissões. */
+export function Configuracoes({ onIrAcessos }: { onIrAcessos?: () => void }) {
+  const conexao = useCarga("asaas-conexao", lerConexaoAsaas);
+  const minimo = useCarga("valor-minimo", lerValorMinimo);
+  const [confirmar, setConfirmar] = useState(false);
+  const [texto, setTexto] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState("");
+  const [aviso, setAviso] = useState("");
+
+  async function agir(acao: () => Promise<void>) {
+    setOcupado(true);
+    setErro("");
+    setAviso("");
+    try {
+      await acao();
+    } catch (e) {
+      setErro(mensagemDe(e));
+    } finally {
+      setOcupado(false);
+      setConfirmar(false);
+    }
+  }
+
+  const ligado = conexao.dado?.connected ?? false;
+  const atual = minimo.dado?.min_price;
+  const campo = texto ?? (atual === undefined ? "" : String(atual).replace(".", ","));
+  const novo = lerValor(campo);
+
+  return (
+    <View className="gap-5">
+      <Titulo titulo="Configurações" resumo="Liga o Asaas, define o valor mínimo do serviço e leva às permissões." />
+      {erro ? <Aviso texto={erro} /> : null}
+      {aviso ? <Aviso tom="atencao" texto={aviso} /> : null}
+      <Leitura carregando={conexao.carregando} erro={conexao.erro} onTentar={conexao.recarregar}>
+        <Cartao>
+          <View className="flex-row flex-wrap items-center gap-2">
+            <Text className="font-heading text-vupth-textPrimary">Asaas</Text>
+            <Estado tom={ligado ? "ok" : "neutro"} texto={ligado ? "Ligado" : "Desligado"} />
+            {conexao.dado?.mode ? <Estado tom="neutro" texto={conexao.dado.mode} /> : null}
+            <Dica rotulo="Asaas" texto={DICA_ASAAS} />
+          </View>
+          {conexao.dado && !conexao.dado.configured ? (
+            <Aviso tom="atencao" texto="A chave do Asaas não está configurada no servidor." />
+          ) : null}
+          {confirmar ? (
+            <View className="flex-row flex-wrap gap-2">
+              <Botao
+                testID="confirmar-asaas"
+                titulo={ligado ? "Confirmar: desligar o Asaas" : "Confirmar: ligar o Asaas"}
+                tipo="perigo"
+                carregando={ocupado}
+                onPress={() =>
+                  agir(async () => {
+                    await ligarAsaas(!ligado);
+                    conexao.recarregar();
+                  })
+                }
+              />
+              <Botao testID="cancelar-asaas" titulo="Cancelar" tipo="secundario" onPress={() => setConfirmar(false)} />
+            </View>
+          ) : (
+            <View className="flex-row">
+              <Botao testID="mudar-asaas" titulo={ligado ? "Desligar" : "Ligar"} tipo="secundario" onPress={() => setConfirmar(true)} />
+            </View>
+          )}
+        </Cartao>
+      </Leitura>
+      <Leitura carregando={minimo.carregando} erro={minimo.erro} onTentar={minimo.recarregar}>
+        <Cartao>
+          <Campo
+            testID="campo-minimo"
+            rotulo="Valor mínimo do serviço"
+            valor={campo}
+            onChange={setTexto}
+            info={<Dica rotulo="Valor mínimo do serviço" texto={DICA_MINIMO} />}
+            erro={texto !== null && novo === null ? "Digite um valor em reais, como 5,00." : undefined}
+            dica={atual === undefined ? undefined : `Agora: ${formatarReais(atual)}`}
+          />
+          <View className="flex-row">
+            <Botao
+              testID="salvar-minimo"
+              titulo="Salvar"
+              carregando={ocupado}
+              desabilitado={novo === null || novo === atual}
+              onPress={() =>
+                agir(async () => {
+                  if (novo === null) return;
+                  const r = await mudarValorMinimo(novo);
+                  setTexto(null);
+                  setAviso(`Valor mínimo salvo: ${formatarReais(r.min_price)}.`);
+                  minimo.recarregar();
+                })
+              }
+            />
+          </View>
+        </Cartao>
+      </Leitura>
+      <Cartao titulo="Permissões por e-mail">
+        <Text className="text-vupth-textSecondary">
+          Quem entra no painel e até onde cada pessoa vai (Hoje, Usuários, Dinheiro etc.) se define em Acessos.
+        </Text>
+        <View className="flex-row">
+          <Botao testID="ir-acessos" titulo="Abrir Acessos" tipo="secundario" onPress={() => onIrAcessos?.()} />
+        </View>
+      </Cartao>
+    </View>
+  );
+}
