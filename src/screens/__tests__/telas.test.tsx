@@ -276,6 +276,8 @@ describe("Campanhas", () => {
     fireEvent.changeText(screen.getByTestId("nome"), "Nova");
     fireEvent.changeText(screen.getByTestId("valor"), "1000");
     fireEvent.changeText(screen.getByTestId("limite"), "20");
+    expect(screen.queryByTestId("sim-cortes")).toBeNull();
+    fireEvent.press(screen.getByTestId("sim-alternar"));
     fireEvent.changeText(screen.getByTestId("sim-cortes"), "2");
     expect(screen.getByTestId("sim-nova")).toHaveTextContent(/Nova · 20 pessoas · 40 cortes/);
     expect(screen.getByTestId("sim-nova")).toHaveTextContent(/R\$ 400,00/);
@@ -295,6 +297,7 @@ describe("Campanhas", () => {
     m.listarCampanhas.mockResolvedValue([campanha({ max_redemptions: 5 })]);
     render(<Campanhas hoje="2026-10-16" />);
     fireEvent.press(await screen.findByTestId("editar-c1"));
+    fireEvent.press(screen.getByTestId("sim-alternar"));
     expect(screen.queryByTestId("sim-ativa-0")).toBeNull();
     expect(screen.getByTestId("sim-total")).toHaveTextContent(/Total \(1 campanha\)/);
   });
@@ -419,7 +422,8 @@ describe("Campanhas", () => {
     m.criarCampanha.mockResolvedValue(campanha({ id: "n1", name: "Nova" }));
     render(<Campanhas hoje="2026-10-16" />);
     fireEvent.press(await screen.findByTestId("criar"));
-    expect(screen.getByTestId("dica-base")).toHaveTextContent(/cupons não se acumulam/);
+    fireEvent.press(screen.getByTestId("info-Valor com taxa ou sem taxa"));
+    expect(screen.getByTestId("dica-Valor com taxa ou sem taxa")).toHaveTextContent(/cupons não se acumulam/);
     fireEvent.press(screen.getByTestId("base-WITHOUT_FEE"));
     fireEvent.changeText(screen.getByTestId("nome"), "Nova");
     fireEvent.changeText(screen.getByTestId("valor"), "5");
@@ -432,6 +436,8 @@ describe("Campanhas", () => {
     expect(screen.queryByTestId("base")).toBeNull();
     fireEvent.press(screen.getByTestId("modo-link"));
     expect(screen.queryByTestId("base")).toBeNull();
+    expect(screen.queryByTestId("visibilidade")).toBeNull();
+    expect(screen.queryByTestId("codigo")).toBeNull();
   });
 
   it("se a lista ainda não veio, criar funciona igual", async () => {
@@ -479,11 +485,9 @@ describe("CampanhaForm", () => {
     expect(screen.getByTestId("parametros-bonificacao")).toBeTruthy();
     expect(screen.queryByTestId("beneficio")).toBeNull();
     expect(screen.getByText("Valor por corte (R$)")).toBeTruthy();
-    fireEvent.press(screen.getByTestId("visibilidade-PRIVATE"));
-    expect(screen.getByText("Código do cupom")).toBeTruthy();
+    expect(screen.queryByText("Código do cupom")).toBeNull();
     fireEvent.changeText(screen.getByTestId("nome"), "Indique");
     fireEvent.changeText(screen.getByTestId("descricao"), "d");
-    fireEvent.changeText(screen.getByTestId("codigo"), "INDIQUE");
     fireEvent.changeText(screen.getByTestId("valor"), "300");
     fireEvent.changeText(screen.getByTestId("inicio"), "17102026");
     fireEvent.changeText(screen.getByTestId("fim"), "31102026");
@@ -512,8 +516,8 @@ describe("CampanhaForm", () => {
     expect(m.criarCampanha).toHaveBeenCalledWith(
       expect.objectContaining({
         type: "REFERRAL_BONUS",
-        visibility: "PRIVATE",
-        code: "INDIQUE",
+        visibility: "PUBLIC",
+        code: null,
         audience: "PROFESSIONAL",
         value_amount: 3,
         max_redemptions: 50,
@@ -539,11 +543,14 @@ describe("CampanhaForm", () => {
     fireEvent.press(screen.getByTestId("beneficio-porcento"));
     fireEvent.changeText(screen.getByTestId("valor"), "150,567");
     expect(screen.getByTestId("valor").props.value).toBe("100");
+    expect(screen.getByTestId("valor-sufixo").props.children).toBe("%");
     fireEvent.changeText(screen.getByTestId("limite"), "12a3");
     expect(screen.getByTestId("limite").props.value).toBe("123");
     fireEvent.press(screen.getByTestId("modo-link"));
     fireEvent.changeText(screen.getByTestId("pct-profissional"), "7x0,555");
     expect(screen.getByTestId("pct-profissional").props.value).toBe("70,55");
+    expect(screen.getByTestId("pct-profissional-sufixo")).toBeTruthy();
+    expect(screen.getByTestId("pct-dono-sufixo")).toBeTruthy();
     fireEvent.press(screen.getByTestId("pagamento-MONTHLY"));
     fireEvent.changeText(screen.getByTestId("dia-mes"), "2a8z9");
     expect(screen.getByTestId("dia-mes").props.value).toBe("28");

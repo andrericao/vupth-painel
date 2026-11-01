@@ -12,6 +12,7 @@ import { Multas } from "../Multas";
 import { Premios } from "../Premios";
 import { Saldo } from "../Saldo";
 import { Asaas } from "../Asaas";
+import { Configuracoes, lerValor } from "../Configuracoes";
 import { Suporte } from "../Suporte";
 import { Testes } from "../Testes";
 
@@ -35,6 +36,10 @@ jest.mock("../../lib/admin", () => ({
   liberarPremio: jest.fn(),
   lerSaldoDoApp: jest.fn(),
   lerConexaoAsaas: jest.fn(),
+  ligarAsaas: jest.fn(),
+  estornarAtendimento: jest.fn(),
+  lerValorMinimo: jest.fn(),
+  mudarValorMinimo: jest.fn(),
   lerRelatorioAsaas: jest.fn(),
   iniciarTeste: jest.fn(),
   tirarDoTeste: jest.fn(),
@@ -758,6 +763,43 @@ describe("Asaas", () => {
     expect(screen.getByText("Diferença: 5 centavo(s)")).toBeTruthy();
   });
 
+  it("estorna a cobrança paga: motivo, aviso, confirmação; mostra o erro do servidor", async () => {
+    const paga = { ...c, attendance_id: "att-1", list_price: 30 };
+    m.lerConexaoAsaas.mockResolvedValue({ connected: true, mode: "SANDBOX", configured: true });
+    m.lerRelatorioAsaas.mockResolvedValue({ payments: [paga, { ...c, payment_id: "pay_x", attendance_id: "att-2", status: "REFUNDED" }, { ...c, payment_id: "pay_y" }], totals });
+    m.estornarAtendimento.mockRejectedValueOnce(new ApiError(409, "REFUND_NOT_ALLOWED", "não pode")).mockResolvedValueOnce({
+      attendance_id: "att-1",
+      refunded_at: "2026-10-31T12:00:00-03:00",
+      reason: "DISPUTED",
+      penalties_released: 1,
+    });
+    render(<Asaas />);
+    await screen.findByTestId("cobranca-pay_1");
+    expect(screen.queryByTestId("estornar-pay_x")).toBeNull();
+    expect(screen.queryByTestId("estornar-pay_y")).toBeNull();
+    fireEvent.press(screen.getByTestId("estornar-pay_1"));
+    expect(screen.getByText(/multa do cliente volta a ficar pendente e o cupom usado não volta/)).toBeTruthy();
+    fireEvent.press(screen.getByTestId("confirmar-estorno-pay_1"));
+    expect(m.estornarAtendimento).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByTestId("motivo-pay_1-DISPUTED"));
+    fireEvent.press(screen.getByTestId("confirmar-estorno-pay_1"));
+    await waitFor(() => expect(m.estornarAtendimento).toHaveBeenCalledWith("att-1", "DISPUTED"));
+    expect(await screen.findByText(/não pode/)).toBeTruthy();
+    fireEvent.press(screen.getByTestId("confirmar-estorno-pay_1"));
+    expect(await screen.findByText(/Estornado: pay_1\. 1 multa\(s\) voltou a pendente/)).toBeTruthy();
+  });
+
+  it("cancelar fecha o estorno sem chamar o servidor", async () => {
+    m.lerConexaoAsaas.mockResolvedValue({ connected: true, mode: "SANDBOX", configured: true });
+    m.lerRelatorioAsaas.mockResolvedValue({ payments: [{ ...c, attendance_id: "att-1" }], totals });
+    m.estornarAtendimento.mockClear();
+    render(<Asaas />);
+    fireEvent.press(await screen.findByTestId("estornar-pay_1"));
+    fireEvent.press(screen.getByTestId("cancelar-estorno-pay_1"));
+    expect(screen.getByTestId("estornar-pay_1")).toBeTruthy();
+    expect(m.estornarAtendimento).not.toHaveBeenCalled();
+  });
+
   it("desconectado, modo real e sem cobranças", async () => {
     m.lerConexaoAsaas.mockResolvedValue({ connected: false, mode: "REAL", configured: false });
     m.lerRelatorioAsaas.mockResolvedValue({ payments: [], totals });
@@ -766,5 +808,62 @@ describe("Asaas", () => {
     expect(screen.getByText("Desconectado")).toBeTruthy();
     expect(screen.getByText("Real")).toBeTruthy();
     expect(screen.getByText("Chave não configurada")).toBeTruthy();
+  });
+});
+
+describe("Configurações", () => {
+  it("lê o valor em reais com vírgula ou ponto e recusa o resto", () => {
+    expect(lerValor("5")).toBe(5);
+    expect(lerValor(" 5,5 ")).toBe(5.5);
+    expect(lerValor("7.25")).toBe(7.25);
+    expect(lerValor("")).toBeNull();
+    expect(lerValor("abc")).toBeNull();
+    expect(lerValor("1,234")).toBeNull();
+  });
+
+  it("liga o Asaas só depois de confirmar e avisa se a chave falta", async () => {
+    m.lerConexaoAsaas.mockResolvedValueOnce({ connected: false, mode: "sandbox", configured: false }).mockResolvedValue({ connected: true, mode: "sandbox", configured: true });
+    m.lerValorMinimo.mockResolvedValue({ min_price: 5 });
+    m.ligarAsaas.mockResolvedValue({ connected: true, mode: "sandbox", configured: true });
+    render(<Configuracoes />);
+    expect(await screen.findByText("Desligado")).toBeTruthy();
+    expect(screen.getByText(/chave do Asaas não está configurada/)).toBeTruthy();
+    fireEvent.press(screen.getByTestId("mudar-asaas"));
+    expect(m.ligarAsaas).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByTestId("confirmar-asaas"));
+    await waitFor(() => expect(m.ligarAsaas).toHaveBeenCalledWith(true));
+    expect(await screen.findByText("Ligado")).toBeTruthy();
+  });
+
+  it("cancelar não liga; desligado volta ao botão", async () => {
+    m.lerConexaoAsaas.mockResolvedValue({ connected: true, mode: "real", configured: true });
+    m.lerValorMinimo.mockResolvedValue({ min_price: 5 });
+    render(<Configuracoes />);
+    fireEvent.press(await screen.findByTestId("mudar-asaas"));
+    fireEvent.press(screen.getByTestId("cancelar-asaas"));
+    expect(screen.getByTestId("mudar-asaas")).toBeTruthy();
+    expect(m.ligarAsaas).not.toHaveBeenCalled();
+    const ir = jest.fn();
+    screen.rerender(<Configuracoes onIrAcessos={ir} />);
+    fireEvent.press(screen.getByTestId("ir-acessos"));
+    expect(ir).toHaveBeenCalled();
+  });
+
+  it("salva o valor mínimo, recusa valor inválido e mostra o erro do servidor", async () => {
+    m.lerConexaoAsaas.mockResolvedValue({ connected: false, mode: "sandbox", configured: true });
+    m.lerValorMinimo.mockResolvedValue({ min_price: 5 });
+    m.mudarValorMinimo.mockResolvedValueOnce({ min_price: 7.5 }).mockRejectedValueOnce(new ApiError(500, "FALHOU", "falhou"));
+    render(<Configuracoes />);
+    const campo = await screen.findByTestId("campo-minimo");
+    expect(campo.props.value).toBe("5");
+    fireEvent.changeText(campo, "abc");
+    expect(screen.getByText(/Digite um valor em reais/)).toBeTruthy();
+    fireEvent.changeText(campo, "7,50");
+    fireEvent.press(screen.getByTestId("salvar-minimo"));
+    await waitFor(() => expect(m.mudarValorMinimo).toHaveBeenCalledWith(7.5));
+    expect(await screen.findByText(/Valor mínimo salvo: R\$ 7,50/)).toBeTruthy();
+    fireEvent.changeText(await screen.findByTestId("campo-minimo"), "8");
+    fireEvent.press(screen.getByTestId("salvar-minimo"));
+    await waitFor(() => expect(m.mudarValorMinimo).toHaveBeenCalledTimes(2));
   });
 });

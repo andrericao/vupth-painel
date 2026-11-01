@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
 
+import { Dica } from "../components/leitura";
 import { Aviso, Botao, Campo, Cartao, Pilulas } from "../components/ui";
 import type { ItemSimulado } from "../lib/simulacao";
 import { Simulacao } from "./Simulacao";
 import { ApiError } from "../lib/api";
+import { irAoCampo, primeiroCampoComErro } from "../lib/irAoCampo";
 import { mascaraData, mascaraPercentual, mascaraValor, somenteNumeros } from "../lib/mascaras";
 import {
   avisoBeneficio,
@@ -33,6 +35,9 @@ import {
   type ReferralScope,
 } from "../lib/campaigns";
 
+const DICA_BONIFICACAO =
+  "Quanto cada corte concluído de quem veio pelo link vira prêmio. A porcentagem divide o prêmio entre o profissional e o dono; as duas somam 100%.";
+
 type Props = { campanha?: Campaign; existentes?: ItemSimulado[]; hoje: string; onPronto: (c: Campaign) => void; onCancelar: () => void };
 
 /** Criar campanha → cupom ou link → os parâmetros (DEC-69, 73). Editar usa o mesmo formulário. */
@@ -47,7 +52,10 @@ export function CampanhaForm({ campanha, existentes = [], hoje, onPronto, onCanc
   async function salvar() {
     const e = validar(f);
     setErros(e);
-    if (Object.keys(e).length) return;
+    if (Object.keys(e).length) {
+      irAoCampo(primeiroCampoComErro(e));
+      return;
+    }
     setErroGeral(null);
     setEnviando(true);
     try {
@@ -94,24 +102,28 @@ export function CampanhaForm({ campanha, existentes = [], hoje, onPronto, onCanc
           onChange={muda("descricao")}
           erro={erros.descricao}
         />
-        <Text className="text-sm font-medium text-vupth-textPrimary">Visibilidade</Text>
-        <Pilulas<CampaignVisibility>
-          testID="visibilidade"
-          valor={f.visibilidade}
-          onChange={muda("visibilidade")}
-          opcoes={[
-            { valor: "PUBLIC", rotulo: "Pública" },
-            { valor: "PRIVATE", rotulo: "Privada (com cupom)" },
-          ]}
-        />
-        <Campo
-          testID="codigo"
-          rotulo={f.visibilidade === "PRIVATE" ? "Código do cupom" : "Código do cupom (opcional)"}
-          valor={f.codigo}
-          onChange={muda("codigo")}
-          erro={erros.codigo}
-          placeholder="EX.: PARCEIRO10"
-        />
+        {ehLink ? null : (
+          <>
+            <Text className="text-sm font-medium text-vupth-textPrimary">Visibilidade</Text>
+            <Pilulas<CampaignVisibility>
+              testID="visibilidade"
+              valor={f.visibilidade}
+              onChange={muda("visibilidade")}
+              opcoes={[
+                { valor: "PUBLIC", rotulo: "Pública" },
+                { valor: "PRIVATE", rotulo: "Privada (com cupom)" },
+              ]}
+            />
+            <Campo
+              testID="codigo"
+              rotulo={f.visibilidade === "PRIVATE" ? "Código do cupom" : "Código do cupom (opcional)"}
+              valor={f.codigo}
+              onChange={muda("codigo")}
+              erro={erros.codigo}
+              placeholder="EX.: PARCEIRO10"
+            />
+          </>
+        )}
         <Text className="text-sm font-medium text-vupth-textPrimary">Quem pode aceitar</Text>
         <Pilulas<CampaignAudience | "TODOS">
           testID="publico"
@@ -154,6 +166,7 @@ export function CampanhaForm({ campanha, existentes = [], hoje, onPronto, onCanc
             onChange={(v) => muda("valor")(ehPercentual ? mascaraPercentual(v) : mascaraValor(v))}
             erro={erros.valor}
             placeholder={ehPercentual ? "0" : "0,00"}
+            sufixo={ehPercentual ? "%" : undefined}
           />
         ) : null}
         {ehLink || f.beneficio === "taxa-zero" ? null : (
@@ -164,9 +177,10 @@ export function CampanhaForm({ campanha, existentes = [], hoje, onPronto, onCanc
               onChange={muda("baseDoValor")}
               opcoes={(Object.keys(NOME_BASE) as BaseDoValor[]).map((b) => ({ valor: b, rotulo: NOME_BASE[b] }))}
             />
-            <Text testID="dica-base" className="text-sm text-vupth-textSecondary">
-              {DICA_BASE}
-            </Text>
+            <View className="flex-row items-center gap-1">
+              <Text className="text-sm text-vupth-textSecondary">Valor com taxa ou sem taxa</Text>
+              <Dica rotulo="Valor com taxa ou sem taxa" texto={DICA_BASE} />
+            </View>
           </>
         )}
         {ehLink ? <ParametrosBonificacao f={f} erros={erros} muda={muda} /> : null}
@@ -201,7 +215,7 @@ export function CampanhaForm({ campanha, existentes = [], hoje, onPronto, onCanc
           valor={f.teto}
           onChange={(v) => muda("teto")(mascaraValor(v))}
           erro={erros.teto}
-          dica={DICA_TETO}
+          info={<Dica rotulo="Teto de gasto" texto={DICA_TETO} />}
         />
       </Cartao>
 
@@ -222,7 +236,10 @@ type Muda = <K extends keyof Formulario>(k: K) => (v: Formulario[K]) => void;
 function ParametrosBonificacao({ f, erros, muda }: { f: Formulario; erros: ReturnType<typeof validar>; muda: Muda }) {
   return (
     <View testID="parametros-bonificacao" className="gap-3 rounded-xl border border-dashed border-vupth-border p-4">
-      <Text className="text-sm font-heading text-vupth-textPrimary">Bonificação</Text>
+      <View className="flex-row items-center gap-1">
+        <Text className="text-sm font-heading text-vupth-textPrimary">Bonificação</Text>
+        <Dica rotulo="Bonificação" texto={DICA_BONIFICACAO} />
+      </View>
       <View className="flex-row flex-wrap gap-4">
         <View className="min-w-[180px] flex-1">
           <Campo
@@ -231,6 +248,7 @@ function ParametrosBonificacao({ f, erros, muda }: { f: Formulario; erros: Retur
             valor={f.pctProfissional}
             onChange={(v) => muda("pctProfissional")(mascaraPercentual(v))}
             erro={erros.pctProfissional}
+            sufixo="%"
           />
         </View>
         <View className="min-w-[180px] flex-1">
@@ -240,6 +258,7 @@ function ParametrosBonificacao({ f, erros, muda }: { f: Formulario; erros: Retur
             valor={f.pctDono}
             onChange={(v) => muda("pctDono")(mascaraPercentual(v))}
             erro={erros.pctDono}
+            sufixo="%"
             dica="Os dois somam 100%."
           />
         </View>
