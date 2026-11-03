@@ -235,6 +235,20 @@ export const listarSuporte = (page: number) =>
   api<Pagina<MensagemSuporte>>(`/admin/support/messages${consulta({ page, size: TAMANHO_PAGINA })}`);
 export const listarMultas = (type: TipoMulta | "", test: "" | "false" | "true", q: string, page: number) =>
   api<Pagina<MultaLinha>>(`/admin/multas${consulta({ type, test, q: q.trim(), page, size: TAMANHO_PAGINA })}`);
+/** GET /admin/pagamentos-contestados (FINANCE): pagamento declarado pelo profissional que o cliente contestou e ninguém confirmou (F4). */
+export type PagamentoContestado = {
+  attendance_id: string;
+  client_name: string;
+  establishment_name: string;
+  amount: number;
+  marked_by: string;
+  device?: string;
+  marked_at: string;
+  reason?: string;
+  test: boolean;
+};
+export const listarPagamentosContestados = (page: number) =>
+  api<Pagina<PagamentoContestado>>(`/admin/pagamentos-contestados${consulta({ page, size: TAMANHO_PAGINA })}`);
 export const listarAuditoria = (page: number) =>
   api<Pagina<AuditoriaLinha>>(`/admin/audit${consulta({ page, size: TAMANHO_PAGINA })}`);
 

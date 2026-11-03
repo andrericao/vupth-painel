@@ -49,6 +49,7 @@ export const MENU: ItemMenu[] = [
   { rota: "/premios", nome: "Prêmios", Icone: Gift },
   { rota: "/multas", nome: "Multas", Icone: Gavel },
   { rota: "/multas-a-confirmar", nome: "Multas a confirmar", Icone: BadgeCheck },
+  { rota: "/pagamentos-contestados", nome: "Pagamentos contestados", Icone: BadgeCheck },
   { rota: "/suporte", nome: "Suporte", Icone: MessageSquare },
   { rota: "/alertas", nome: "Alertas", Icone: Bell },
   { rota: "/auditoria", nome: "Auditoria", Icone: ScrollText },
