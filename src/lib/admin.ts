@@ -242,7 +242,10 @@ export type PagamentoContestado = {
   establishment_name: string;
   amount: number;
   marked_by: string;
-  device?: string;
+  client_id?: string;
+  establishment_id?: string;
+  marked_device?: string;
+  contested_at?: string;
   marked_at: string;
   reason?: string;
   test: boolean;

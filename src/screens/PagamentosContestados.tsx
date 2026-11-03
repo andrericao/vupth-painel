@@ -42,7 +42,7 @@ export function PagamentosContestados() {
               </Text>
               <Text className="text-vupth-textSecondary">
                 Marcado por {p.marked_by}
-                {p.device ? ` (${p.device})` : ""} · {dataHora(p.marked_at)}
+                {p.marked_device ? ` (${p.marked_device})` : ""} · {dataHora(p.marked_at)}
               </Text>
               {p.reason ? <Text className="text-vupth-textSecondary">Motivo: {p.reason}</Text> : null}
             </View>

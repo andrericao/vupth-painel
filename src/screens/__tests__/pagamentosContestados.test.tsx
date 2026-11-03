@@ -25,7 +25,7 @@ describe("PagamentosContestados", () => {
     m.listarPagamentosContestados.mockResolvedValue({
       items: [
         linha("velho"),
-        linha("novo", { establishment_name: "Loja Lua", marked_at: "2026-11-02T10:00:00Z", device: "Pixel", reason: "Não paguei", test: true }),
+        linha("novo", { establishment_name: "Loja Lua", marked_at: "2026-11-02T10:00:00Z", marked_device: "Pixel", reason: "Não paguei", test: true }),
       ],
       page: 0,
       size: 20,
