@@ -1,5 +1,5 @@
-import { apiBaseUrl } from "./config";
-import { lerSessao, limparSessao } from "./session";
+import { apiBaseUrl, modoCookie } from "./config";
+import { lerSessao, limparSessao, tokenEmMemoria } from "./session";
 
 /** Erro do Backend: o status e o `code` do corpo (ex.: CAMPAIGN_INVALID), com a mensagem pronta para a tela. */
 export class ApiError extends Error {
@@ -20,14 +20,39 @@ const MENSAGENS: Record<number, string> = {
   0: "Sem conexão com o servidor. Tente de novo em instantes.",
 };
 
-type Opcoes = { method?: string; body?: unknown; auth?: boolean };
+type Opcoes = { method?: string; body?: unknown; auth?: boolean; headers?: Record<string, string> };
 
-export async function api<T>(caminho: string, { method = "GET", body, auth = true }: Opcoes = {}): Promise<T> {
-  const headers: Record<string, string> = { Accept: "application/json" };
+/** Lê um cookie legível (o vupth_csrf); o de token é HttpOnly e o navegador não deixa ler. */
+export function lerCookie(nome: string): string | null {
+  let todos = "";
+  try {
+    todos = globalThis.document?.cookie ?? "";
+  } catch {
+    return null;
+  }
+  for (const par of todos.split(";")) {
+    const [k, ...v] = par.trim().split("=");
+    if (k === nome) return decodeURIComponent(v.join("="));
+  }
+  return null;
+}
+
+export async function api<T>(
+  caminho: string,
+  { method = "GET", body, auth = true, headers: extras }: Opcoes = {},
+): Promise<T> {
+  const cookie = modoCookie();
+  const headers: Record<string, string> = { Accept: "application/json", ...extras };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (auth) {
     const sessao = lerSessao();
-    if (sessao) headers.Authorization = `Bearer ${sessao.accessToken}`;
+    const token = sessao?.cookie ? tokenEmMemoria() : sessao?.accessToken;
+    if (token) headers.Authorization = `Bearer ${token}`;
+  }
+  // Escrita no modo cookie: token duplo contra CSRF (sem ele, 403 CSRF_INVALID).
+  if (cookie && method !== "GET") {
+    const csrf = lerCookie("vupth_csrf");
+    if (csrf) headers["X-CSRF-Token"] = csrf;
   }
 
   let resposta: Response;
@@ -35,6 +60,7 @@ export async function api<T>(caminho: string, { method = "GET", body, auth = tru
     resposta = await fetch(`${apiBaseUrl()}${caminho}`, {
       method,
       headers,
+      ...(cookie ? { credentials: "include" as const } : {}),
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {

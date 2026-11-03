@@ -13,7 +13,19 @@ export type Sessao = {
   pendente?: boolean;
   /** As permissões do /admin/auth/status (o dono tem todas): o menu esconde a tela que a permissão não dá. */
   permissoes?: string[];
+  /** Modo cookie (DEC-179): o token mora no cookie HttpOnly; aqui fica só o nome, o e-mail e o prazo. */
+  cookie?: boolean;
 };
+
+/**
+ * No modo cookie, o token do painel que o 2º fator devolve no corpo fica só na memória da aba
+ * (nunca no sessionStorage), até o Backend gravá-lo também em cookie.
+ */
+let tokenNaMemoria: string | null = null;
+
+export function tokenEmMemoria(): string | null {
+  return tokenNaMemoria;
+}
 
 function storage(): Storage | null {
   try {
@@ -34,7 +46,7 @@ export function lerSessao(agora = Date.now()): Sessao | null {
   if (!bruto) return null;
   try {
     const s = JSON.parse(bruto) as Sessao;
-    if (!s.accessToken || s.expiraEm <= agora) {
+    if ((!s.accessToken && !s.cookie) || s.expiraEm <= agora) {
       limparSessao();
       return null;
     }
@@ -49,7 +61,9 @@ export function lerSessao(agora = Date.now()): Sessao | null {
 export function trocarToken(accessToken: string, expiresIn: number, liberar: boolean, agora = Date.now()): void {
   const atual = storage()?.getItem(CHAVE);
   if (!atual) return;
-  const s = { ...(JSON.parse(atual) as Sessao), accessToken, expiraEm: agora + expiresIn * 1000 };
+  const anterior = JSON.parse(atual) as Sessao;
+  if (anterior.cookie) tokenNaMemoria = accessToken;
+  const s = { ...anterior, accessToken: anterior.cookie ? "" : accessToken, expiraEm: agora + expiresIn * 1000 };
   if (liberar) delete s.pendente;
   storage()?.setItem(CHAVE, JSON.stringify(s));
 }
@@ -69,5 +83,6 @@ export function liberarSessao(): void {
 }
 
 export function limparSessao(): void {
+  tokenNaMemoria = null;
   storage()?.removeItem(CHAVE);
 }

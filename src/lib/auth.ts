@@ -1,4 +1,5 @@
 import { api, ApiError } from "./api";
+import { modoCookie } from "./config";
 import { guardarPermissoes, liberarSessao, limparSessao, salvarSessao, trocarToken, type Sessao } from "./session";
 
 type LoginResposta = {
@@ -21,21 +22,25 @@ export function ehAdmin(resposta: LoginResposta): boolean {
  * quando existir, ele entra aqui.
  */
 export async function entrar(email: string, senha: string): Promise<Sessao> {
+  const cookie = modoCookie();
   const resposta = await api<LoginResposta>("/auth/login", {
     method: "POST",
     body: { email: email.trim(), password: senha },
     auth: false,
+    headers: cookie ? { "X-Auth-Mode": "cookie" } : undefined,
   });
-  if (!resposta?.tokens?.access_token || !ehAdmin(resposta)) {
+  // No modo cookie a resposta traz só o user: o token ficou no cookie HttpOnly.
+  if (!resposta || (!cookie && !resposta.tokens?.access_token) || !ehAdmin(resposta)) {
     throw new ApiError(403, "NOT_ADMIN", "Esta conta não tem acesso ao painel.");
   }
   const nome = [resposta.user?.first_name, resposta.user?.last_name].filter(Boolean).join(" ");
   return salvarSessao({
-    accessToken: resposta.tokens.access_token,
-    refreshToken: resposta.tokens.refresh_token,
+    accessToken: cookie ? "" : (resposta.tokens?.access_token ?? ""),
+    refreshToken: cookie ? "" : (resposta.tokens?.refresh_token ?? ""),
     nome: nome || email.trim(),
     email: resposta.user?.email ?? email.trim(),
     pendente: true,
+    ...(cookie ? { cookie: true } : {}),
   });
 }
 
@@ -89,6 +94,8 @@ export async function verificarCodigo(code: string): Promise<void> {
 
 export { liberarSessao as concluirEntrada };
 
+/** Sai; no modo cookie também pede ao Backend para apagar os cookies (POST /auth/web/logout, 204). */
 export function sair(): void {
+  if (modoCookie()) api("/auth/web/logout", { method: "POST" }).catch(() => undefined);
   limparSessao();
 }
