@@ -168,7 +168,8 @@ export type RelatorioAsaas = {
   totals: { client_paid: number; asaas_fee_real: number; professional_planned: number; app_net: number };
 };
 
-export type ConexaoAsaas = { connected: boolean; mode: string; configured: boolean };
+/** `connected` é o efetivo; `changes_at` (quando o Backend devolver) é o dia em que a cobrança do app passa a valer. */
+export type ConexaoAsaas = { connected: boolean; mode: string; configured: boolean; changes_at?: string };
 
 export const TAMANHO_PAGINA = 20;
 

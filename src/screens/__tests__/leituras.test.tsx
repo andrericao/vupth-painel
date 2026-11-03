@@ -849,6 +849,28 @@ describe("Configurações", () => {
     expect(ir).toHaveBeenCalled();
   });
 
+  it("no Asaas real, a confirmação traz o aviso de 7 dias ao ligar e o de apagar o dia ao desligar; no sandbox não", async () => {
+    m.lerValorMinimo.mockResolvedValue({ min_price: 5 });
+    m.lerConexaoAsaas.mockResolvedValue({ connected: false, mode: "real", configured: true, changes_at: "2026-11-10T12:00:00Z" });
+    const { unmount } = render(<Configuracoes />);
+    expect(await screen.findByTestId("vale-a-partir")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("mudar-asaas"));
+    expect(screen.getByText(/aviso de 7 dias/)).toBeTruthy();
+    expect(screen.getByText(/CPF/)).toBeTruthy();
+    expect(m.ligarAsaas).not.toHaveBeenCalled();
+    unmount();
+    m.lerConexaoAsaas.mockResolvedValue({ connected: true, mode: "REAL", configured: true });
+    const r2 = render(<Configuracoes />);
+    fireEvent.press(await screen.findByTestId("mudar-asaas"));
+    expect(screen.getByText(/dia da conexão é apagado/)).toBeTruthy();
+    r2.unmount();
+    m.lerConexaoAsaas.mockResolvedValue({ connected: false, mode: "sandbox", configured: true });
+    render(<Configuracoes />);
+    fireEvent.press(await screen.findByTestId("mudar-asaas"));
+    expect(screen.queryByText(/aviso de 7 dias/)).toBeNull();
+    expect(screen.queryByTestId("vale-a-partir")).toBeNull();
+  });
+
   it("salva o valor mínimo, recusa valor inválido e mostra o erro do servidor", async () => {
     m.lerConexaoAsaas.mockResolvedValue({ connected: false, mode: "sandbox", configured: true });
     m.lerValorMinimo.mockResolvedValue({ min_price: 5 });
