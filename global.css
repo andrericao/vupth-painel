@@ -4,6 +4,11 @@
 
 /* Corpo em Inter: o Text do react-native-web traz `font: 14px System`; a regra de baixo vale para o que não escolhe família. */
 @layer base {
+  /* Fundo do tema já na primeira pintura, antes de o app montar (sem piscar). */
+  html,
+  body {
+    background-color: var(--vupth-background);
+  }
   [dir] {
     font-family: Inter_400Regular, system-ui, sans-serif;
   }
