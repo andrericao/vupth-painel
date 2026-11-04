@@ -168,7 +168,8 @@ export type RelatorioAsaas = {
   totals: { client_paid: number; asaas_fee_real: number; professional_planned: number; app_net: number };
 };
 
-export type ConexaoAsaas = { connected: boolean; mode: string; configured: boolean };
+/** `connected` é o efetivo; `changes_at` (quando o Backend devolver) é o dia em que a cobrança do app passa a valer. */
+export type ConexaoAsaas = { connected: boolean; mode: string; configured: boolean; changes_at?: string };
 
 export const TAMANHO_PAGINA = 20;
 
@@ -235,6 +236,23 @@ export const listarSuporte = (page: number) =>
   api<Pagina<MensagemSuporte>>(`/admin/support/messages${consulta({ page, size: TAMANHO_PAGINA })}`);
 export const listarMultas = (type: TipoMulta | "", test: "" | "false" | "true", q: string, page: number) =>
   api<Pagina<MultaLinha>>(`/admin/multas${consulta({ type, test, q: q.trim(), page, size: TAMANHO_PAGINA })}`);
+/** GET /admin/pagamentos-contestados (FINANCE): pagamento declarado pelo profissional que o cliente contestou e ninguém confirmou (F4). */
+export type PagamentoContestado = {
+  attendance_id: string;
+  client_name: string;
+  establishment_name: string;
+  amount: number;
+  marked_by: string;
+  client_id?: string;
+  establishment_id?: string;
+  marked_device?: string;
+  contested_at?: string;
+  marked_at: string;
+  reason?: string;
+  test: boolean;
+};
+export const listarPagamentosContestados = (page: number) =>
+  api<Pagina<PagamentoContestado>>(`/admin/pagamentos-contestados${consulta({ page, size: TAMANHO_PAGINA })}`);
 export const listarAuditoria = (page: number) =>
   api<Pagina<AuditoriaLinha>>(`/admin/audit${consulta({ page, size: TAMANHO_PAGINA })}`);
 

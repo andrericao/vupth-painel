@@ -4,11 +4,15 @@ import { Text, View } from "react-native";
 import { Dica, Leitura, Titulo } from "../components/leitura";
 import { Aviso, Botao, Campo, Cartao, Estado } from "../components/ui";
 import { ligarAsaas, lerConexaoAsaas, lerValorMinimo, mudarValorMinimo } from "../lib/admin";
-import { formatarReais } from "../lib/format";
+import { dataCurta, formatarReais } from "../lib/format";
 import { mensagemDe, useCarga } from "../lib/useCarga";
 
 export const DICA_ASAAS =
   "Liga e desliga o pagamento pelo Asaas nos apps, sem deploy. A chave e o endereço (teste ou real) ficam no servidor; aqui só se liga ou desliga.";
+export const AVISO_LIGAR_REAL =
+  "Ao conectar o Asaas REAL, abre o aviso de 7 dias: todos os profissionais recebem push e e-mail agora. A cobrança pelo app só passa a valer depois desse prazo; até lá o corte segue no Pix direto. Quem não tiver CPF cadastrado não vai conseguir abrir a loja nem entrar em expediente no 7º dia.";
+export const AVISO_DESLIGAR_REAL =
+  "Ao desligar, o dia da conexão é apagado e o aviso de 7 dias deixa de valer. A cobrança pelo app para.";
 export const DICA_MINIMO =
   "O menor preço de serviço que o profissional pode cadastrar sem aviso. O Partner lê este valor.";
 
@@ -44,6 +48,7 @@ export function Configuracoes({ onIrAcessos }: { onIrAcessos?: () => void }) {
   }
 
   const ligado = conexao.dado?.connected ?? false;
+  const real = !!conexao.dado && conexao.dado.mode.toLowerCase() !== "sandbox";
   const atual = minimo.dado?.min_price;
   const campo = texto ?? (atual === undefined ? "" : String(atual).replace(".", ","));
   const novo = lerValor(campo);
@@ -63,6 +68,14 @@ export function Configuracoes({ onIrAcessos }: { onIrAcessos?: () => void }) {
           </View>
           {conexao.dado && !conexao.dado.configured ? (
             <Aviso tom="atencao" texto="A chave do Asaas não está configurada no servidor." />
+          ) : null}
+          {conexao.dado?.changes_at ? (
+            <Text testID="vale-a-partir" className="text-vupth-textSecondary">
+              Vale a partir de {dataCurta(conexao.dado.changes_at)}.
+            </Text>
+          ) : null}
+          {confirmar && real ? (
+            <Aviso tom="atencao" texto={ligado ? AVISO_DESLIGAR_REAL : AVISO_LIGAR_REAL} />
           ) : null}
           {confirmar ? (
             <View className="flex-row flex-wrap gap-2">
