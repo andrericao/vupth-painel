@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from "react";
 
 // A escolha de tema (claro, escuro ou o do sistema) fica no navegador e vira o atributo
-// data-tema do <html>, que o tailwind.config.js lê. O script do public/index.html aplica o mesmo
-// antes de pintar, para a página não piscar no tema errado.
+// data-tema do <html>, que o tailwind.config.js lê. O public/tema.js (no <head> do index.html) aplica o
+// mesmo antes de pintar, para a página não piscar no tema errado.
 export type Escolha = "sistema" | "claro" | "escuro";
 
 export const ESCOLHAS: Escolha[] = ["sistema", "claro", "escuro"];
