@@ -304,6 +304,8 @@ export const PERMISSAO_DA_ROTA: Record<string, string> = {
   "/configuracoes": "FINANCE",
   "/multas": "FINANCE",
   "/multas-a-confirmar": "FINANCE",
+  "/multas-contestadas": "FINANCE",
+  "/pagamentos-contestados": "FINANCE",
   "/suporte": "SUPPORT",
   "/alertas": "ALERTS",
   "/auditoria": "AUDIT",

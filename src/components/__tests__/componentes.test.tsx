@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react-native
 import { Text } from "react-native";
 
 import { ativo, lerRecolhido, MENU, Shell } from "../Shell";
+import { PERMISSAO_DA_ROTA } from "../../lib/admin";
 import { Aviso, Barra, Botao, Campo, Cartao, Estado, Pilulas } from "../ui";
 
 let mockLargura = 1280;
@@ -185,6 +186,10 @@ describe("Shell", () => {
     expect(screen.queryByText("Campanhas")).toBeNull();
     spy.mockRestore();
     set.mockRestore();
+  });
+
+  it("toda tela do menu declara a permissão que pede", () => {
+    MENU.forEach((m) => expect(PERMISSAO_DA_ROTA[m.rota]).toBeTruthy());
   });
 
   it("esconde do menu a tela que a permissão não dá (computador e celular)", () => {
