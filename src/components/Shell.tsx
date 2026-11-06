@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Image, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import {
   Bell,
+  Calculator,
   CircleDollarSign,
   FlaskConical,
   Gavel,
@@ -42,6 +43,7 @@ export const MENU: ItemMenu[] = [
   { rota: "/estabelecimentos", nome: "Estabelecimentos", Icone: Store },
   { rota: "/testes", nome: "Testes", Icone: FlaskConical },
   { rota: "/campanhas", nome: "Campanhas", Icone: Megaphone },
+  { rota: "/calculadora", nome: "Calculadora", Icone: Calculator },
   { rota: "/dinheiro", nome: "Dinheiro", Icone: CircleDollarSign },
   { rota: "/dividas", nome: "Dívidas", Icone: HandCoins },
   { rota: "/contas", nome: "Contas", Icone: Banknote },

@@ -337,6 +337,7 @@ export const PERMISSAO_DA_ROTA: Record<string, string> = {
   "/usuarios": "USERS",
   "/estabelecimentos": "ESTABLISHMENTS",
   "/campanhas": "CAMPAIGNS",
+  "/calculadora": "CAMPAIGNS",
   "/testes": "ESTABLISHMENTS",
   "/dinheiro": "FINANCE",
   "/dividas": "FINANCE",
