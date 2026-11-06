@@ -1,6 +1,6 @@
 import { Info } from "lucide-react-native";
-import { useEffect, useState, type ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Pressable, Text, useWindowDimensions, View } from "react-native";
 
 import { useCor } from "../useCor";
 import { Aviso, Botao, Carregando } from "./ui";
@@ -37,10 +37,30 @@ export function Titulo({ titulo, resumo }: { titulo: string; resumo: string }) {
   );
 }
 
+const LARGURA_DICA = 256;
+const MARGEM_DICA = 8;
+
+/**
+ * Onde o balão começa, em relação ao ⓘ: abre para a direita e, se passar da borda direita da janela,
+ * recua só o que falta. Nunca sai pela esquerda (o menu lateral cobria o balão que abria para lá).
+ */
+export function posicaoDaDica(xDoIcone: number, larguraDaJanela: number): { left: number; width: number } {
+  const width = Math.max(0, Math.min(LARGURA_DICA, larguraDaJanela - 2 * MARGEM_DICA));
+  const inicio = Math.max(MARGEM_DICA, Math.min(xDoIcone, larguraDaJanela - MARGEM_DICA - width));
+  return { left: inicio - xDoIcone, width };
+}
+
 /** O "i" de informação: toque ou foco abre uma dica curta com o cálculo; Esc, outro toque ou sair do foco fecham. */
 export function Dica({ rotulo, texto }: { rotulo: string; texto: string }) {
   const cor = useCor();
+  const { width: janela } = useWindowDimensions();
+  const ancora = useRef<View>(null);
+  const [x, setX] = useState<number | null>(null);
   const [aberta, setAberta] = useState(false);
+  useEffect(() => {
+    if (!aberta) return;
+    ancora.current?.measureInWindow?.((px) => setX(px));
+  }, [aberta]);
   useEffect(() => {
     if (!aberta) return;
     const fechar = (e: { key?: string }) => {
@@ -51,7 +71,7 @@ export function Dica({ rotulo, texto }: { rotulo: string; texto: string }) {
     return () => doc?.removeEventListener("keydown", fechar);
   }, [aberta]);
   return (
-    <View className="relative">
+    <View ref={ancora} className="relative">
       <Pressable
         testID={`info-${rotulo}`}
         accessibilityRole="button"
@@ -67,7 +87,8 @@ export function Dica({ rotulo, texto }: { rotulo: string; texto: string }) {
         <View
           testID={`dica-${rotulo}`}
           accessibilityRole="alert"
-          className="absolute right-0 top-6 z-10 w-64 rounded-lg border border-vupth-border bg-vupth-background p-3"
+          className="absolute top-6 z-50 rounded-lg border border-vupth-border bg-vupth-background p-3"
+          style={x == null ? { left: 0, width: posicaoDaDica(0, janela).width } : posicaoDaDica(x, janela)}
         >
           <Text className="text-xs text-vupth-textPrimary">{texto}</Text>
         </View>

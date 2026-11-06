@@ -9,8 +9,9 @@
 
 /*
   # 'unsafe-inline' em style-src: o React Native Web injeta estilos inline.
-  # connect-src lista so os dois backends (staging e producao).
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://vupth-backend-ia.onrender.com https://vupth-backend-ia-production.up.railway.app; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
+  # connect-src lista os backends: staging (Render), producao no dominio (api.vupth.com)
+  # e o Railway, aberto durante a troca para o dominio.
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://vupth-backend-ia.onrender.com https://api.vupth.com https://vupth-backend-ia-production.up.railway.app; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
   # Nao deixa embutir o painel em iframe de terceiro (clickjacking).
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff

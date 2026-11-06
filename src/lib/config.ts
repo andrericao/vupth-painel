@@ -1,11 +1,14 @@
-// Render = teste (staging); Railway = produção. Os mesmos hosts dos apps (vupth-partner/src/lib/api.ts).
+// Render = teste (staging); produção no domínio próprio (DEC-180), como nos apps (vupth-partner/src/lib/api.ts).
 export const API_URLS: Record<string, string> = {
   local: "http://localhost:8080",
   staging: "https://vupth-backend-ia.onrender.com",
-  prod: "https://vupth-backend-ia-production.up.railway.app",
+  prod: "https://api.vupth.com",
 };
 
-/** O ambiente vem do build (EXPO_PUBLIC_API_ENV); sem ele, ou com um nome que não existe, é o staging. */
+/**
+ * O ambiente vem do build (EXPO_PUBLIC_API_ENV); sem ele, ou com um nome que não existe, é o staging.
+ * O build da main (produção) falha sem EXPO_PUBLIC_API_ENV=prod: scripts/conferir-ambiente.js.
+ */
 export function apiBaseUrl(env: string | undefined = process.env.EXPO_PUBLIC_API_ENV): string {
   return API_URLS[env ?? ""] ?? API_URLS.staging;
 }
