@@ -35,3 +35,12 @@ export function maisNovoPrimeiro<T>(itens: T[], data: (x: T) => string | undefin
 export function hojeSP(agora = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: FUSO }).format(agora);
 }
+
+/** Dias AAAA-MM-DD em São Paulo → período do Backend: `from` no começo do dia e `to` (não incluso) no começo do dia seguinte. */
+export function periodoSP(de: string | null, ate: string | null): { from?: string; to?: string } {
+  const seguinte = ate ? new Date(Date.parse(`${ate}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10) : null;
+  return {
+    from: de ? `${de}T00:00:00-03:00` : undefined,
+    to: seguinte ? `${seguinte}T00:00:00-03:00` : undefined,
+  };
+}
