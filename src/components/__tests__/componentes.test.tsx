@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen, within } from "@testing-library/react-native";
 import { Text } from "react-native";
 
 import { ativo, lerRecolhido, MENU, Shell } from "../Shell";
@@ -148,6 +148,23 @@ describe("Shell", () => {
     expect(screen.getByLabelText("Recolher o menu").props.accessibilityState).toEqual({ expanded: true });
     expect(localStorage.getItem("vupth-painel:menu-recolhido")).toBe("0");
     localStorage.clear();
+  });
+
+  it("o botão de recolher fica no rodapé fixo, fora da lista que rola", () => {
+    largura(1280);
+    localStorage.clear();
+    render(
+      <Shell atual="/" nome="André" onIr={jest.fn()} onSair={jest.fn()}>
+        <Text>conteúdo</Text>
+      </Shell>,
+    );
+    const lista = within(screen.getByTestId("menu-lateral"));
+    const rodape = within(screen.getByTestId("rodape-lateral"));
+    MENU.forEach((m) => expect(lista.getByTestId(`menu-${m.rota}`)).toBeTruthy());
+    ["recolher-menu", "sair", "tema"].forEach((id) => {
+      expect(rodape.getByTestId(id)).toBeTruthy();
+      expect(lista.queryByTestId(id)).toBeNull();
+    });
   });
 
   it("sem storage o menu começa aberto e recolhe só até recarregar", () => {

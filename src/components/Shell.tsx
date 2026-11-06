@@ -140,14 +140,20 @@ export function Shell({ atual, nome, permissoes, onIr, onSair, children }: Props
 
   return (
     <View className="flex-1 flex-row bg-vupth-background">
-      <View className={`justify-between bg-vupth-surface py-4 ${recolhido ? "w-14 items-center px-2" : "w-60 px-4"}`}>
-        <View className="gap-1">
-          <View testID="logo" className={`mb-6 flex-row items-center gap-3 py-2 ${recolhido ? "justify-center px-2" : "px-3"}`}>
-            <View className="items-center justify-center rounded-lg bg-vupth-forest p-1.5">
-              <Image source={LOGO} accessibilityLabel="VUPTH" style={{ width: 26, height: 22 }} />
-            </View>
-            {recolhido ? null : <Text className="text-xl font-heading text-vupth-textPrimary">vupth · painel</Text>}
+      <View className={`bg-vupth-surface py-4 ${recolhido ? "w-14 items-center px-2" : "w-60 px-4"}`}>
+        <View testID="logo" className={`mb-6 flex-row items-center gap-3 py-2 ${recolhido ? "justify-center px-2" : "px-3"}`}>
+          <View className="items-center justify-center rounded-lg bg-vupth-forest p-1.5">
+            <Image source={LOGO} accessibilityLabel="VUPTH" style={{ width: 26, height: 22 }} />
           </View>
+          {recolhido ? null : <Text className="text-xl font-heading text-vupth-textPrimary">vupth · painel</Text>}
+        </View>
+        {/* Só a lista rola: com muitas telas, o rodapé (tema, sair, recolher) continua sempre à vista. */}
+        <ScrollView
+          testID="menu-lateral"
+          className="min-h-0 w-full flex-1"
+          contentContainerClassName={`gap-1 ${recolhido ? "items-center" : ""}`}
+          showsVerticalScrollIndicator={!recolhido}
+        >
           {menu.map((m) => (
             <ItemLateral
               key={m.rota}
@@ -159,8 +165,8 @@ export function Shell({ atual, nome, permissoes, onIr, onSair, children }: Props
               onPress={() => onIr(m.rota)}
             />
           ))}
-        </View>
-        <View className={`gap-1 ${recolhido ? "items-center" : ""}`}>
+        </ScrollView>
+        <View testID="rodape-lateral" className={`shrink-0 gap-1 pt-2 ${recolhido ? "items-center" : ""}`}>
           {recolhido ? null : (
             <Text className="px-3 pb-1 text-xs text-vupth-textSecondary" numberOfLines={1}>
               {nome}
@@ -227,7 +233,8 @@ function ItemLateral({ testID, nome, rotulo, Icone, recolhido, marcado = false, 
         )}
       </Pressable>
       {recolhido && dica ? (
-        <View pointerEvents="none" className="absolute left-12 top-1 z-10 rounded-md bg-vupth-surfaceAlt px-2 py-1">
+        // fixed, sem top/left: nasce no canto do item e não é cortada pela lista que rola.
+        <View pointerEvents="none" className="fixed z-10 ml-12 mt-1 rounded-md bg-vupth-surfaceAlt px-2 py-1">
           <Text testID={`dica-${testID}`} className="text-xs text-vupth-textPrimary">
             {nome}
           </Text>
