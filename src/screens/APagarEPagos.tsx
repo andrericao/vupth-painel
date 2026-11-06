@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { Dica, Leitura, Numero, Titulo } from "../components/leitura";
+import { CamposDePeriodo, usePeriodo } from "../components/periodo";
 import { Aviso, Botao, Campo, Cartao, Estado, Pilulas } from "../components/ui";
 import {
   estornarPagamento,
@@ -14,8 +15,7 @@ import {
   type PagamentoFeito,
 } from "../lib/admin";
 import { ApiError } from "../lib/api";
-import { dataHora, formatarReais, periodoSP } from "../lib/format";
-import { brParaIso, mascaraData } from "../lib/mascaras";
+import { dataHora, formatarReais } from "../lib/format";
 import { mensagemDe, useCarga } from "../lib/useCarga";
 
 export const DICA_MARCAR =
@@ -224,16 +224,11 @@ function LinhaPaga({ p, onEstornado, onErro }: { p: PagamentoFeito; onEstornado:
 
 /** O que já foi pago no período, por profissional e linha a linha; o estorno devolve os prêmios ao a pagar. */
 function AbaPagos() {
-  const [de, setDe] = useState("");
-  const [ate, setAte] = useState("");
+  const filtro = usePeriodo();
+  const { periodo } = filtro;
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
 
-  const isoDe = brParaIso(de);
-  const isoAte = brParaIso(ate);
-  const erroDe = de.length === 10 && !isoDe ? "Data inválida." : undefined;
-  const erroAte = ate.length === 10 && !isoAte ? "Data inválida." : isoDe && isoAte && isoAte < isoDe ? "A data final vem antes da inicial." : undefined;
-  const periodo = periodoSP(isoDe, erroAte ? null : isoAte);
   const r = useCarga(`pagos:${periodo.from ?? ""}:${periodo.to ?? ""}`, async () => {
     const [linhas, resumo] = await Promise.all([listarPagamentosFeitos(periodo), resumirPagamentos(periodo)]);
     return { linhas, resumo };
@@ -244,10 +239,7 @@ function AbaPagos() {
 
   return (
     <>
-      <View className="flex-row flex-wrap gap-4">
-        <Campo testID="de" rotulo="De" placeholder="dd/mm/aaaa" valor={de} onChange={(t) => setDe(mascaraData(t))} erro={erroDe} />
-        <Campo testID="ate" rotulo="Até" placeholder="dd/mm/aaaa" valor={ate} onChange={(t) => setAte(mascaraData(t))} erro={erroAte} />
-      </View>
+      <CamposDePeriodo p={filtro} />
       {erro ? <Aviso texto={erro} /> : null}
       {aviso ? <Aviso tom="atencao" texto={aviso} /> : null}
       <Leitura carregando={r.carregando} erro={r.erro} onTentar={r.recarregar}>

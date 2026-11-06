@@ -21,6 +21,7 @@ import {
 } from "../lib/campaigns";
 import { gastam, itemDaCampanha } from "../lib/simulacao";
 import { dataCurta, formatarReais, maisNovoPrimeiro } from "../lib/format";
+import { BalancoDeCampanhas } from "./BalancoDeCampanhas";
 import { CampanhaForm } from "./CampanhaForm";
 
 type Filtro = CampaignStatus | "TODAS";
@@ -77,6 +78,7 @@ export function Campanhas({ hoje }: { hoje: string }) {
   const [erro, setErro] = useState<string | null>(null);
   const [filtro, setFiltro] = useState<Filtro>("TODAS");
   const [novaId, setNovaId] = useState<string | null>(null);
+  const [visao, setVisao] = useState<"lista" | "balanco">("lista");
 
   const buscar = useCallback(
     () =>
@@ -136,49 +138,65 @@ export function Campanhas({ hoje }: { hoje: string }) {
         <Botao testID="criar" titulo="Criar campanha" onPress={() => setTela({ tipo: "form" })} />
       </View>
 
-      <Pilulas<Filtro>
-        testID="filtro"
-        valor={filtro}
-        onChange={setFiltro}
+      <Pilulas
+        testID="visao"
+        valor={visao}
+        onChange={setVisao}
         opcoes={[
-          { valor: "TODAS", rotulo: "Todas" },
-          { valor: "RUNNING", rotulo: "No ar" },
-          { valor: "SCHEDULED", rotulo: "Agendadas" },
-          { valor: "PAUSED", rotulo: "Pausadas" },
-          { valor: "ENDED", rotulo: "Encerradas" },
+          { valor: "lista", rotulo: "Lista" },
+          { valor: "balanco", rotulo: "Balanço" },
         ]}
       />
 
-      {erro ? (
-        <View className="items-start gap-3">
-          <Aviso texto={erro} />
-          <Botao testID="tentar" titulo="Tentar de novo" tipo="secundario" onPress={carregar} />
-        </View>
-      ) : null}
-      {!carregado && !erro ? <Carregando /> : null}
-      {carregado && !visiveis.length ? (
-        <Text testID="vazio" className="text-vupth-textSecondary">
-          {campanhas.length ? "Nenhuma campanha neste filtro." : "Nenhuma campanha ainda. A primeira nasce aqui (DEC-69)."}
-        </Text>
-      ) : null}
+      {visao === "balanco" ? (
+        <BalancoDeCampanhas campanhas={campanhas} />
+      ) : (
+        <>
+          <Pilulas<Filtro>
+            testID="filtro"
+            valor={filtro}
+            onChange={setFiltro}
+            opcoes={[
+              { valor: "TODAS", rotulo: "Todas" },
+              { valor: "RUNNING", rotulo: "No ar" },
+              { valor: "SCHEDULED", rotulo: "Agendadas" },
+              { valor: "PAUSED", rotulo: "Pausadas" },
+              { valor: "ENDED", rotulo: "Encerradas" },
+            ]}
+          />
 
-      {visiveis.map((c) => (
-        <LinhaCampanha
-          key={c.id}
-          c={c}
-          nova={c.id === novaId}
-          onEditar={() => setTela({ tipo: "form", campanha: c })}
-          onMudou={troca}
-          onErro={setErro}
-        />
-      ))}
+          {erro ? (
+            <View className="items-start gap-3">
+              <Aviso texto={erro} />
+              <Botao testID="tentar" titulo="Tentar de novo" tipo="secundario" onPress={carregar} />
+            </View>
+          ) : null}
+          {!carregado && !erro ? <Carregando /> : null}
+          {carregado && !visiveis.length ? (
+            <Text testID="vazio" className="text-vupth-textSecondary">
+              {campanhas.length ? "Nenhuma campanha neste filtro." : "Nenhuma campanha ainda. A primeira nasce aqui (DEC-69)."}
+            </Text>
+          ) : null}
 
-      <Cartao titulo="Funil da campanha">
-        <Text className="text-vupth-textSecondary">
-          O funil link aberto → conta criada → corte concluído chega com o Backend.
-        </Text>
-        <Estado tom="atencao" texto="Espera o Backend: o funil da campanha" />
-      </Cartao>
+          {visiveis.map((c) => (
+            <LinhaCampanha
+              key={c.id}
+              c={c}
+              nova={c.id === novaId}
+              onEditar={() => setTela({ tipo: "form", campanha: c })}
+              onMudou={troca}
+              onErro={setErro}
+            />
+          ))}
+
+          <Cartao titulo="Funil da campanha">
+            <Text className="text-vupth-textSecondary">
+              O funil link aberto → conta criada → corte concluído chega com o Backend.
+            </Text>
+            <Estado tom="atencao" texto="Espera o Backend: o funil da campanha" />
+          </Cartao>
+        </>
+      )}
     </View>
   );
 }
