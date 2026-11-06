@@ -253,6 +253,30 @@ export type PagamentoContestado = {
 };
 export const listarPagamentosContestados = (page: number) =>
   api<Pagina<PagamentoContestado>>(`/admin/pagamentos-contestados${consulta({ page, size: TAMANHO_PAGINA })}`);
+/** GET /admin/multas-contestadas (FINANCE): multa que o cliente contestou e ainda espera decisão (F5). */
+export type MultaContestada = {
+  id: string;
+  type: TipoMulta;
+  client_id: string;
+  client_name: string;
+  establishment_id?: string;
+  establishment_name?: string;
+  accused_by: string;
+  amount: number;
+  created_at: string;
+  contested_at: string;
+  contest_reason: string;
+  test: boolean;
+};
+export type DecisaoDeMulta = "UPHOLD" | "VOID";
+export const listarMultasContestadas = (page: number) =>
+  api<Pagina<MultaContestada>>(`/admin/multas-contestadas${consulta({ page, size: TAMANHO_PAGINA })}`);
+/** UPHOLD mantém a multa; VOID anula. 409 PENALTY_ALREADY_RESOLVED / PENALTY_NOT_CONTESTED. */
+export const resolverMultaContestada = (id: string, decision: DecisaoDeMulta) =>
+  api<{ id: string; resolution: string; resolved_at: string }>(`/admin/multas-contestadas/${id}/resolve`, {
+    method: "POST",
+    body: { decision },
+  });
 export const listarAuditoria = (page: number) =>
   api<Pagina<AuditoriaLinha>>(`/admin/audit${consulta({ page, size: TAMANHO_PAGINA })}`);
 
