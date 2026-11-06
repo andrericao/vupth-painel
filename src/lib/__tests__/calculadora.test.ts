@@ -3,6 +3,8 @@ import {
   custoTotalPorMes,
   descontoEmReais,
   ganhoPorServico,
+  guardarCustos,
+  lerCustos,
   numeroDoCampo,
   pontoDeEquilibrio,
   simularDesconto,
@@ -50,6 +52,31 @@ describe("calculadora", () => {
     expect(r.descontoPercentual).toBeCloseTo(20);
     expect(r.cortesMinimos).toBe(10);
     expect(r.mesesAteODesconto).toBe(5);
+  });
+
+  it("custos guardados: conteúdo estragado ou storage bloqueado começam do zero", () => {
+    const zero = { linhas: [], cotacao: "", meses: "12" };
+    const chave = "vupth-painel:calculadora-custos";
+    localStorage.clear();
+    expect(lerCustos()).toEqual(zero);
+    localStorage.setItem(chave, "{estragado");
+    expect(lerCustos()).toEqual(zero);
+    localStorage.setItem(chave, JSON.stringify({ linhas: "x" }));
+    expect(lerCustos()).toEqual(zero);
+    const boa = { id: 1, nome: "a", valor: "1,00", periodicidade: "anual", moeda: "USD" };
+    localStorage.setItem(chave, JSON.stringify({ linhas: [boa, { id: 2 }, null], cotacao: 5, meses: "6" }));
+    expect(lerCustos()).toEqual({ linhas: [boa], cotacao: "", meses: "6" });
+    const ler = jest.spyOn(localStorage, "getItem").mockImplementation(() => {
+      throw new Error("bloqueado");
+    });
+    const gravar = jest.spyOn(localStorage, "setItem").mockImplementation(() => {
+      throw new Error("bloqueado");
+    });
+    expect(lerCustos()).toEqual(zero);
+    expect(() => guardarCustos(zero)).not.toThrow();
+    ler.mockRestore();
+    gravar.mockRestore();
+    localStorage.clear();
   });
 
   it("fidelidade sem preço nem frequência não divide por zero", () => {

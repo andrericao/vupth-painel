@@ -2,7 +2,22 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 
 import { Calculadora } from "../Calculadora";
 
+beforeEach(() => localStorage.clear());
+
 describe("Calculadora", () => {
+  it("guarda os custos no navegador e volta com eles", () => {
+    const { unmount } = render(<Calculadora />);
+    fireEvent.press(screen.getByTestId("custo-adicionar"));
+    fireEvent.changeText(screen.getByTestId("custo-nome-1"), "Railway");
+    fireEvent.changeText(screen.getByTestId("cotacao"), "500");
+    unmount();
+    render(<Calculadora />);
+    expect(screen.getByTestId("custo-nome-1").props.value).toBe("Railway");
+    expect(screen.getByTestId("cotacao").props.value).toBe("5,00");
+    fireEvent.press(screen.getByTestId("custo-adicionar"));
+    expect(screen.getByTestId("custo-2")).toBeTruthy();
+  });
+
   it("soma os custos e calcula o equilíbrio e o desconto", () => {
     render(<Calculadora />);
     fireEvent.press(screen.getByTestId("custo-adicionar"));

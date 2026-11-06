@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 
 import { Numero, Titulo } from "../components/leitura";
@@ -8,18 +8,19 @@ import {
   custoTotalPorMes,
   descontoEmReais,
   ganhoPorServico,
+  guardarCustos,
+  lerCustos,
   numeroDoCampo,
   pontoDeEquilibrio,
   simularDesconto,
   simularFidelidade,
+  type CustoNoCampo,
   type Moeda,
   type Periodicidade,
   type TipoDesconto,
 } from "../lib/calculadora";
 import { formatarReais } from "../lib/format";
 import { mascaraPercentual, mascaraValor, somenteNumeros } from "../lib/mascaras";
-
-type LinhaDeCusto = { id: number; nome: string; valor: string; periodicidade: Periodicidade; moeda: Moeda };
 
 const OPCOES_PERIODO: { valor: Periodicidade; rotulo: string }[] = [
   { valor: "mensal", rotulo: "Mensal" },
@@ -37,12 +38,13 @@ const OPCOES_DESCONTO: { valor: TipoDesconto; rotulo: string }[] = [
 
 const servicos = (n: number | null) => (n === null ? "Não fecha" : `${n} ${n === 1 ? "serviço" : "serviços"}`);
 
-/** Conta de bolso antes de criar uma campanha: nada aqui é gravado nem vem do Backend. */
+/** Conta de bolso antes de criar uma campanha: nada vem do Backend; os custos ficam só no navegador. */
 export function Calculadora() {
-  const [linhas, setLinhas] = useState<LinhaDeCusto[]>([]);
-  const [proximo, setProximo] = useState(1);
-  const [cotacao, setCotacao] = useState("");
-  const [meses, setMeses] = useState("12");
+  const [guardados] = useState(lerCustos);
+  const [linhas, setLinhas] = useState(guardados.linhas);
+  const [proximo, setProximo] = useState(() => Math.max(0, ...guardados.linhas.map((l) => l.id)) + 1);
+  const [cotacao, setCotacao] = useState(guardados.cotacao);
+  const [meses, setMeses] = useState(guardados.meses);
   const [preco, setPreco] = useState("");
   const [percentual, setPercentual] = useState("2");
   const [arredondamento, setArredondamento] = useState("");
@@ -55,7 +57,9 @@ export function Calculadora() {
   const [v, setV] = useState("");
   const [porMes, setPorMes] = useState("");
 
-  const mudar = (id: number, parte: Partial<LinhaDeCusto>) => setLinhas((l) => l.map((x) => (x.id === id ? { ...x, ...parte } : x)));
+  useEffect(() => guardarCustos({ linhas, cotacao, meses }), [linhas, cotacao, meses]);
+
+  const mudar = (id: number, parte: Partial<CustoNoCampo>) => setLinhas((l) => l.map((x) => (x.id === id ? { ...x, ...parte } : x)));
   function adicionar() {
     setLinhas((l) => [...l, { id: proximo, nome: "", valor: "", periodicidade: "mensal", moeda: "BRL" }]);
     setProximo(proximo + 1);
@@ -86,7 +90,7 @@ export function Calculadora() {
 
   return (
     <View className="gap-5">
-      <Titulo titulo="Calculadora" resumo="Conta de bolso antes de criar uma campanha. Nada aqui é gravado: ao sair da tela, os números somem." />
+      <Titulo titulo="Calculadora" resumo="Conta de bolso antes de criar uma campanha. Os custos ficam guardados só neste navegador; o resto some ao sair da tela." />
 
       <Cartao titulo="Custos fixos">
         <View className="gap-4">

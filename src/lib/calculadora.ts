@@ -1,4 +1,4 @@
-// Calculadora de campanha (só front): nada aqui vem do Backend nem é gravado; os números são os que o André digita.
+// Calculadora de campanha (só front): nada aqui vem do Backend; os números são os que o André digita.
 
 export type Periodicidade = "mensal" | "anual" | "unica";
 export type Moeda = "BRL" | "USD";
@@ -66,4 +66,44 @@ export function simularFidelidade({ cortes, desconto, preco, percentual, cortesP
     cortesMinimos: porCorte > 0 ? Math.ceil(desconto / porCorte - 1e-9) : null,
     mesesAteODesconto: cortesPorMes > 0 ? cortes / cortesPorMes : null,
   };
+}
+
+export type CustoNoCampo = { id: number; nome: string; valor: string; periodicidade: Periodicidade; moeda: Moeda };
+export type CustosGuardados = { linhas: CustoNoCampo[]; cotacao: string; meses: string };
+
+const CHAVE_CUSTOS = "vupth-painel:calculadora-custos";
+const VAZIO: CustosGuardados = { linhas: [], cotacao: "", meses: "12" };
+
+function custoValido(c: Partial<CustoNoCampo> | null): c is CustoNoCampo {
+  return (
+    !!c &&
+    typeof c.id === "number" &&
+    typeof c.nome === "string" &&
+    typeof c.valor === "string" &&
+    (c.periodicidade === "mensal" || c.periodicidade === "anual" || c.periodicidade === "unica") &&
+    (c.moeda === "BRL" || c.moeda === "USD")
+  );
+}
+
+/** Os custos ficam só neste navegador; storage bloqueado ou conteúdo estragado começa do zero. */
+export function lerCustos(): CustosGuardados {
+  try {
+    const g = JSON.parse(localStorage.getItem(CHAVE_CUSTOS) ?? "null") as Partial<CustosGuardados> | null;
+    if (!g || !Array.isArray(g.linhas)) return VAZIO;
+    return {
+      linhas: g.linhas.filter(custoValido),
+      cotacao: typeof g.cotacao === "string" ? g.cotacao : VAZIO.cotacao,
+      meses: typeof g.meses === "string" ? g.meses : VAZIO.meses,
+    };
+  } catch {
+    return VAZIO;
+  }
+}
+
+export function guardarCustos(g: CustosGuardados): void {
+  try {
+    localStorage.setItem(CHAVE_CUSTOS, JSON.stringify(g));
+  } catch {
+    // Sem storage, os custos valem só enquanto a tela estiver aberta.
+  }
 }
