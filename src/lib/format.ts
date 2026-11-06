@@ -36,6 +36,11 @@ export function hojeSP(agora = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: FUSO }).format(agora);
 }
 
+/** Número com uma casa, em português: 5 → "5,0". */
+export function umaCasa(n: number): string {
+  return new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n);
+}
+
 /** Dias AAAA-MM-DD em São Paulo → período do Backend: `from` no começo do dia e `to` (não incluso) no começo do dia seguinte. */
 export function periodoSP(de: string | null, ate: string | null): { from?: string; to?: string } {
   const seguinte = ate ? new Date(Date.parse(`${ate}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10) : null;

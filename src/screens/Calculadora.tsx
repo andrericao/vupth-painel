@@ -19,7 +19,7 @@ import {
   type Periodicidade,
   type TipoDesconto,
 } from "../lib/calculadora";
-import { formatarReais } from "../lib/format";
+import { formatarReais, umaCasa } from "../lib/format";
 import { mascaraPercentual, mascaraValor, somenteNumeros } from "../lib/mascaras";
 
 const OPCOES_PERIODO: { valor: Periodicidade; rotulo: string }[] = [
@@ -175,12 +175,12 @@ export function Calculadora() {
           <View className="flex-row flex-wrap gap-4">
             <Numero rotulo="Receita do ciclo" valor={formatarReais(fidelidade.receita)} />
             <Numero rotulo="Arredondamento e multas" valor={formatarReais(extrasDoCiclo)} />
-            <Numero rotulo="Desconto" valor={`${formatarReais(fidelidade.receita - fidelidade.saldo)} (${fidelidade.descontoPercentual.toFixed(1).replace(".", ",")}% de um corte)`} />
+            <Numero rotulo="Desconto" valor={`${formatarReais(fidelidade.receita - fidelidade.saldo)} (${umaCasa(fidelidade.descontoPercentual)}% de um corte)`} />
             <Numero rotulo="Saldo por ciclo" valor={formatarReais(fidelidade.saldo)} />
             <Numero rotulo="X mínimo" valor={fidelidade.cortesMinimos === null ? "Não fecha" : `${fidelidade.cortesMinimos} cortes`} />
             <Numero
               rotulo="Até o próximo desconto"
-              valor={fidelidade.mesesAteODesconto === null ? "—" : `${fidelidade.mesesAteODesconto.toFixed(1).replace(".", ",")} meses`}
+              valor={fidelidade.mesesAteODesconto === null ? "—" : `${umaCasa(fidelidade.mesesAteODesconto)} meses`}
             />
           </View>
         </View>
