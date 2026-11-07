@@ -4,8 +4,10 @@ import { Text, View } from "react-native";
 import { Dica, Leitura, Titulo } from "../components/leitura";
 import { Aviso, Botao, Campo, Cartao, Estado } from "../components/ui";
 import { ligarAsaas, lerConexaoAsaas, lerValorMinimo, mudarValorMinimo } from "../lib/admin";
+import { lerSegundoFator } from "../lib/auth";
 import { dataCurta, formatarReais } from "../lib/format";
 import { mensagemDe, useCarga } from "../lib/useCarga";
+import { SegundoFator } from "./SegundoFator";
 
 export const DICA_ASAAS =
   "Liga e desliga o pagamento pelo Asaas nos apps, sem deploy. A chave e o endereço (teste ou real) ficam no servidor; aqui só se liga ou desliga.";
@@ -23,7 +25,53 @@ export function lerValor(texto: string): number | null {
   return Number(t);
 }
 
-/** Configurações: o Asaas ligado ou desligado, o valor mínimo do serviço e o atalho das permissões. */
+/** Ativar o Authenticator com a sessão já aberta (DEC-177): depois de ativo, não há como desligar por aqui. */
+function VerificacaoEmDuasEtapas() {
+  const fator = useCarga("segundo-fator", lerSegundoFator);
+  const [cadastrando, setCadastrando] = useState(false);
+  const ativa = fator.dado?.totp_enabled ?? false;
+
+  return (
+    <Leitura carregando={fator.carregando} erro={fator.erro} onTentar={fator.recarregar}>
+      <Cartao>
+        <View className="flex-row flex-wrap items-center gap-2">
+          <Text className="font-heading text-vupth-textPrimary">Verificação em duas etapas</Text>
+          <Estado tom={ativa ? "ok" : "neutro"} texto={ativa ? "Ativa" : "Desativada"} />
+        </View>
+        {cadastrando ? (
+          <SegundoFator
+            etapa="configurar"
+            onCancelar={() => setCadastrando(false)}
+            onPronto={() => {
+              setCadastrando(false);
+              fator.recarregar();
+            }}
+          />
+        ) : (
+          <>
+            <Text className="text-vupth-textSecondary">
+              {ativa
+                ? "Todo login pede o código do Google Authenticator."
+                : "Depois de ativar, todo login vai pedir o código do Google Authenticator."}
+            </Text>
+            {ativa ? null : (
+              <View className="flex-row">
+                <Botao
+                  testID="ativar-fator"
+                  titulo="Ativar verificação em duas etapas"
+                  tipo="secundario"
+                  onPress={() => setCadastrando(true)}
+                />
+              </View>
+            )}
+          </>
+        )}
+      </Cartao>
+    </Leitura>
+  );
+}
+
+/** Configurações: o Asaas ligado ou desligado, o valor mínimo do serviço, o segundo fator e o atalho das permissões. */
 export function Configuracoes({ onIrAcessos }: { onIrAcessos?: () => void }) {
   const conexao = useCarga("asaas-conexao", lerConexaoAsaas);
   const minimo = useCarga("valor-minimo", lerValorMinimo);
@@ -55,7 +103,7 @@ export function Configuracoes({ onIrAcessos }: { onIrAcessos?: () => void }) {
 
   return (
     <View className="gap-5">
-      <Titulo titulo="Configurações" resumo="Liga o Asaas, define o valor mínimo do serviço e leva às permissões." />
+      <Titulo titulo="Configurações" resumo="Liga o Asaas, define o valor mínimo do serviço, ativa a verificação em duas etapas e leva às permissões." />
       {erro ? <Aviso texto={erro} /> : null}
       {aviso ? <Aviso tom="atencao" texto={aviso} /> : null}
       <Leitura carregando={conexao.carregando} erro={conexao.erro} onTentar={conexao.recarregar}>
@@ -130,6 +178,7 @@ export function Configuracoes({ onIrAcessos }: { onIrAcessos?: () => void }) {
           </View>
         </Cartao>
       </Leitura>
+      <VerificacaoEmDuasEtapas />
       <Cartao titulo="Permissões por e-mail">
         <Text className="text-vupth-textSecondary">
           Quem entra no painel e até onde cada pessoa vai (Hoje, Usuários, Dinheiro etc.) se define em Acessos.

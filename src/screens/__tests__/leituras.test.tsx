@@ -50,6 +50,10 @@ jest.mock("../../lib/admin", () => ({
   finalizarTeste: jest.fn(),
 }));
 jest.mock("../../lib/lucro", () => ({ ...jest.requireActual("../../lib/lucro"), buscarLucro: jest.fn() }));
+jest.mock("../../lib/auth", () => ({
+  ...jest.requireActual("../../lib/auth"),
+  lerSegundoFator: jest.fn(() => Promise.resolve({ totp_enabled: true })),
+}));
 const m = A as jest.Mocked<typeof A>;
 
 const funil = (x: number) => ({ signups: x, attendances_created: x, finished: x, cancelled: x, removed: x, late: x });

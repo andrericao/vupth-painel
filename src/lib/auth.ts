@@ -74,6 +74,9 @@ function abrir(): Etapa {
   return "pronto";
 }
 
+/** Para quem já está logado: `totp_enabled` diz se o fator já foi cadastrado (DEC-177). */
+export const lerSegundoFator = () => api<{ totp_enabled: boolean }>("/admin/auth/status");
+
 export const iniciarConfiguracao = () => api<Configuracao>("/admin/auth/totp/setup", { method: "POST" });
 
 /** Confirma o primeiro código: devolve os 8 códigos de recuperação, que só aparecem agora. */
