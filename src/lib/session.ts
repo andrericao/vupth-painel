@@ -68,6 +68,9 @@ export function trocarToken(accessToken: string, expiresIn: number, liberar: boo
   storage()?.setItem(CHAVE, JSON.stringify(s));
 }
 
+/** Não é permissão do Backend: marca a conta com `owner` no status, para o menu mostrar o que só o dono usa. */
+export const PERMISSAO_DO_DONO = "DONO";
+
 export function guardarPermissoes(permissoes: string[]): void {
   const atual = storage()?.getItem(CHAVE);
   if (!atual) return;

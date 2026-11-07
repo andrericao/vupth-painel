@@ -16,6 +16,10 @@ import { Configuracoes, lerValor } from "../Configuracoes";
 import { Suporte } from "../Suporte";
 import { Testes } from "../Testes";
 
+jest.mock("../../lib/recursos", () => ({
+  ...jest.requireActual("../../lib/recursos"),
+  listarRecursos: () => Promise.resolve([]),
+}));
 jest.mock("../../lib/admin", () => ({
   ...jest.requireActual("../../lib/admin"),
   lerOverview: jest.fn(),

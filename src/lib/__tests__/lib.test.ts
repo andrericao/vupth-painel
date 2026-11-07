@@ -216,6 +216,13 @@ describe("segundo fator", () => {
     expect(lerSessao()?.permissoes).toEqual(["OVERVIEW"]);
   });
 
+  it("marca o dono nas permissões, para o menu mostrar o que só ele usa", async () => {
+    await logado();
+    fetchMock.mockResolvedValueOnce(resposta(200, { totp_enabled: true, verified: true, owner: true, permissions: ["OVERVIEW"] }));
+    await etapaDoSegundoFator();
+    expect(lerSessao()?.permissoes).toEqual(["OVERVIEW", "DONO"]);
+  });
+
   it("sem a permissão da rota (403) o token vale: abre", async () => {
     await logado();
     fetchMock

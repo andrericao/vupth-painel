@@ -26,6 +26,7 @@ import {
   Settings,
   Store,
   Sun,
+  ToggleRight,
   Users,
   type LucideIcon,
 } from "lucide-react-native";
@@ -59,6 +60,7 @@ export const MENU: ItemMenu[] = [
   { rota: "/alertas", nome: "Alertas", Icone: Bell },
   { rota: "/auditoria", nome: "Auditoria", Icone: ScrollText },
   { rota: "/acessos", nome: "Acessos", Icone: ShieldCheck },
+  { rota: "/recursos", nome: "Recursos", Icone: ToggleRight },
   { rota: "/configuracoes", nome: "Configurações", Icone: Settings },
 ];
 

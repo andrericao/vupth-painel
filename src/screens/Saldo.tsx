@@ -1,5 +1,6 @@
 import { Text, View } from "react-native";
 
+import { AvisoDeTaxas } from "../components/AvisoDeTaxas";
 import { Dica, Leitura, Numero, Titulo } from "../components/leitura";
 import { Aviso, Cartao } from "../components/ui";
 import { lerSaldoDoApp } from "../lib/admin";
@@ -18,6 +19,7 @@ export function Saldo() {
   return (
     <View className="gap-5">
       <Titulo titulo="Saldo do app" resumo="O que o app deve, o que cada pessoa tem a receber e o que depositar no Asaas." />
+      <AvisoDeTaxas />
       <Leitura carregando={carga.carregando} erro={carga.erro} onTentar={carga.recarregar}>
         {s ? (
           <>

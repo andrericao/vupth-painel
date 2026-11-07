@@ -1,4 +1,5 @@
 import { api } from "./api";
+import { PERMISSAO_DO_DONO } from "./session";
 
 // Contrato do Backend: leituras do painel (ab87121, 208d75f, 32ac726). Cada rota exige a sua permissão (403 ADMIN_PERMISSION_DENIED).
 export type Janela = { from: string; to: string };
@@ -380,6 +381,7 @@ export const PERMISSAO_DA_ROTA: Record<string, string> = {
   "/alertas": "ALERTS",
   "/auditoria": "AUDIT",
   "/acessos": "ADMIN_USERS",
+  "/recursos": PERMISSAO_DO_DONO,
 };
 
 export function podeVer(rota: string, permissoes?: string[]): boolean {
