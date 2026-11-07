@@ -309,6 +309,31 @@ export type Periodo = { from?: string; to?: string };
 export const listarAPagar = () => api<APagar[]>("/admin/referrals/payouts");
 export const listarPagamentosFeitos = (p: Periodo) => api<PagamentoFeito[]>(`/admin/referrals/payments${consulta(p)}`);
 export const resumirPagamentos = (p: Periodo) => api<ResumoDePagamento[]>(`/admin/referrals/payments/summary${consulta(p)}`);
+/** GET /admin/referrals/credits (FINANCE): prêmio a prêmio, do mais novo ao mais antigo, até LIMITE_DE_PREMIOS linhas, sem paginação. */
+export type EstadoDoPremio = "LOCKED" | "TO_PAY" | "PAID";
+export type PremioLinha = {
+  credit_id: string;
+  campaign_id: string;
+  campaign_name?: string;
+  professional_id?: string;
+  professional_name?: string;
+  beneficiary_id: string;
+  beneficiary_name?: string;
+  client_name?: string;
+  attendance_id: string;
+  share: string;
+  amount: number;
+  status: EstadoDoPremio;
+  created_at: string;
+  released_at?: string;
+  paid_at?: string;
+  test: boolean;
+};
+export const LIMITE_DE_PREMIOS = 500;
+export type FiltroDePremios = Periodo & { status?: EstadoDoPremio; include_test?: boolean };
+/** include_test só vai quando ligado: sem ele, o Backend deixa o prêmio de teste de fora. */
+export const listarPremios = ({ include_test, ...f }: FiltroDePremios) =>
+  api<PremioLinha[]>(`/admin/referrals/credits${consulta({ ...f, include_test: include_test ? "true" : undefined })}`);
 type Pago = { paid_credits: number; paid_at: string };
 const corpoDaNota = (note: string) => (note.trim() ? { note: note.trim() } : {});
 /** Paga tudo de uma campanha da pessoa, pelo valor exato; a data é a do momento em que marca. */

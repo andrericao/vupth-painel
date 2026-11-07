@@ -6,6 +6,7 @@ import {
   lerSerie,
   listarAuditoria,
   listarLojas,
+  listarPremios,
   listarSuporte,
   listarUsuarios,
   mascararEmail,
@@ -39,6 +40,13 @@ describe("admin", () => {
     expect(chamar).toHaveBeenLastCalledWith("/admin/support/messages?page=3&size=20");
     await listarAuditoria(1);
     expect(chamar).toHaveBeenLastCalledWith("/admin/audit?page=1&size=20");
+  });
+
+  it("listarPremios só manda include_test quando ligado: sem ele, o prêmio de teste fica fora", async () => {
+    await listarPremios({ include_test: false });
+    expect(chamar).toHaveBeenLastCalledWith("/admin/referrals/credits");
+    await listarPremios({ from: "a", to: "b", status: "PAID", include_test: true });
+    expect(chamar).toHaveBeenLastCalledWith("/admin/referrals/credits?from=a&to=b&status=PAID&include_test=true");
   });
 
   it("mascararEmail: primeira letra e o domínio; sem arroba, tudo escondido", () => {

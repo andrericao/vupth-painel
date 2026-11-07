@@ -2,16 +2,37 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { Dica, Leitura, Numero, Titulo } from "../components/leitura";
-import { Aviso, Botao, Cartao } from "../components/ui";
+import { Aviso, Botao, Cartao, Pilulas } from "../components/ui";
 import { liberarPremio, listarPremiosPendentes } from "../lib/admin";
 import { formatarReais } from "../lib/format";
 import { mensagemDe, useCarga } from "../lib/useCarga";
+import { QuemCortou } from "./QuemCortou";
 
 export const DICA_LIBERAR =
   "O prêmio do compartilhe e ganhe nasce travado. Só depois de liberado ele entra no a pagar e no a receber. Libere quando o corte da pessoa indicada estiver conferido.";
 
-/** Prêmios do compartilhe e ganhe esperando a liberação, por campanha e por pessoa. */
+/** Prêmios do compartilhe e ganhe: o que espera liberação e, na outra visão, quem cortou prêmio a prêmio. */
 export function Premios() {
+  const [visao, setVisao] = useState<"liberar" | "cortes">("liberar");
+  return (
+    <View className="gap-5">
+      <Titulo titulo="Prêmios" resumo="O que espera a sua liberação para entrar no a pagar e quem realmente cortou em cada prêmio." />
+      <Pilulas
+        testID="visao"
+        valor={visao}
+        onChange={setVisao}
+        opcoes={[
+          { valor: "liberar", rotulo: "A liberar" },
+          { valor: "cortes", rotulo: "Quem cortou" },
+        ]}
+      />
+      {visao === "cortes" ? <QuemCortou /> : <ALiberar />}
+    </View>
+  );
+}
+
+/** Esperando a liberação, por campanha e por pessoa. */
+function ALiberar() {
   const lista = useCarga("premios-pendentes", listarPremiosPendentes);
   const [confirmar, setConfirmar] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -40,7 +61,6 @@ export function Premios() {
 
   return (
     <View className="gap-5">
-      <Titulo titulo="Prêmios" resumo="O que quem compartilhou já ganhou e espera a sua liberação para entrar no a pagar." />
       {erro ? <Aviso texto={erro} /> : null}
       {aviso ? <Aviso tom="atencao" texto={aviso} /> : null}
       <Leitura carregando={lista.carregando} erro={lista.erro} onTentar={lista.recarregar}>
