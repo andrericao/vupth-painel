@@ -277,7 +277,7 @@ describe("segundo fator", () => {
   });
 
   it("sem sessão, trocar o token e liberar não fazem nada", () => {
-    trocarToken("P", 900, true);
+    trocarToken({ access_token: "P", expires_in: 900 }, true);
     liberarSessao();
     expect(lerSessao()).toBeNull();
   });
