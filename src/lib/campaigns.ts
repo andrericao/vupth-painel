@@ -80,6 +80,23 @@ export type Funil = {
   redeemers: { name: string; redeemed_at: string }[];
 };
 export const lerFunil = (id: string) => api<Funil>(`/admin/campaigns/${id}/funnel`);
+/** GET /admin/campaigns/balance (CAMPAIGNS): generated = locked + to_pay + paid; prêmio de teste fica fora. */
+export type BalancoLinha = {
+  campaign_id: string;
+  name: string;
+  type: string;
+  credits: number;
+  generated: number;
+  locked: number;
+  to_pay: number;
+  paid: number;
+};
+export function lerBalanco(f: { campaign_id?: string; from?: string; to?: string }) {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(f)) if (v) q.set(k, v);
+  const s = q.toString();
+  return api<BalancoLinha[]>(`/admin/campaigns/balance${s ? `?${s}` : ""}`);
+}
 export const criarCampanha = (r: CampaignRequest) => api<Campaign>("/admin/campaigns", { method: "POST", body: r });
 export const editarCampanha = (id: string, r: CampaignRequest) =>
   api<Campaign>(`/admin/campaigns/${id}`, { method: "PUT", body: r });

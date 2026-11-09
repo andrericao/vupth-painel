@@ -22,11 +22,20 @@ export function erroDoCodigo(e: unknown): string {
   return (e as Error).message;
 }
 
-type Props = { etapa: "configurar" | "codigo"; onPronto: () => void };
+type Props = {
+  etapa: "configurar" | "codigo";
+  onPronto: () => void;
+  /** Só para quem já está logado e ativa o fator por vontade própria (DEC-177); some nos códigos de recuperação. */
+  onCancelar?: () => void;
+};
 
 /** Passo 2 do login: cadastrar o Authenticator (1ª vez, com os códigos de recuperação) ou digitar o código. */
-export function SegundoFator({ etapa, onPronto }: Props) {
-  return etapa === "configurar" ? <Configurar onPronto={onPronto} /> : <PedirCodigo onPronto={onPronto} />;
+export function SegundoFator({ etapa, onPronto, onCancelar }: Props) {
+  return etapa === "configurar" ? (
+    <Configurar onPronto={onPronto} onCancelar={onCancelar} />
+  ) : (
+    <PedirCodigo onPronto={onPronto} />
+  );
 }
 
 function PedirCodigo({ onPronto }: { onPronto: () => void }) {
@@ -70,7 +79,7 @@ function PedirCodigo({ onPronto }: { onPronto: () => void }) {
   );
 }
 
-function Configurar({ onPronto }: { onPronto: () => void }) {
+function Configurar({ onPronto, onCancelar }: Pick<Props, "onPronto" | "onCancelar">) {
   const [config, setConfig] = useState<Configuracao>();
   const [codigo, setCodigo] = useState("");
   const [erro, setErro] = useState<string>();
@@ -122,7 +131,7 @@ function Configurar({ onPronto }: { onPronto: () => void }) {
   return (
     <>
       <Text className="text-vupth-textSecondary">
-        Primeiro acesso: cadastre o Google Authenticator. Leia o QR com o aplicativo ou digite a chave.
+        {onCancelar ? "Cadastre" : "Primeiro acesso: cadastre"} o Google Authenticator. Leia o QR com o aplicativo ou digite a chave.
       </Text>
       {config ? (
         <View testID="qr" className="items-center rounded-xl bg-white p-3">
@@ -152,6 +161,7 @@ function Configurar({ onPronto }: { onPronto: () => void }) {
       />
       {!config && erro ? <Aviso texto={erro} /> : null}
       <Botao testID="confirmar" titulo="Confirmar" onPress={confirmar} carregando={enviando} desabilitado={!config} />
+      {onCancelar ? <Botao testID="cancelar-fator" titulo="Cancelar" tipo="secundario" onPress={onCancelar} /> : null}
     </>
   );
 }

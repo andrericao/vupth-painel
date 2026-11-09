@@ -1,6 +1,16 @@
-import { api, ApiError } from "./api";
+import { api, ApiError, cabecalhoDoModo } from "./api";
 import { modoCookie } from "./config";
-import { guardarPermissoes, liberarSessao, limparSessao, salvarSessao, trocarToken, type Sessao } from "./session";
+import {
+  guardarPermissoes,
+  lerSessao,
+  liberarSessao,
+  limparSessao,
+  PERMISSAO_DO_DONO,
+  salvarSessao,
+  trocarToken,
+  type Sessao,
+  type TokenDoPainel,
+} from "./session";
 
 type LoginResposta = {
   user: {
@@ -47,7 +57,6 @@ export async function entrar(email: string, senha: string): Promise<Sessao> {
 /* ───────── Segundo fator (Google Authenticator) — BAK-13, 3e4d261 ───────── */
 
 export type Etapa = "pronto" | "configurar" | "codigo";
-type TokenDoPainel = { access_token: string; expires_in: number };
 export type Configuracao = { secret: string; otpauth_uri: string };
 
 /**
@@ -56,8 +65,8 @@ export type Configuracao = { secret: string; otpauth_uri: string };
  * então uma rota do painel decide: 401 ADMIN_TOTP_REQUIRED pede o fator, qualquer outra resposta abre.
  */
 export async function etapaDoSegundoFator(): Promise<Etapa> {
-  const st = await api<{ totp_enabled: boolean; verified: boolean; permissions?: string[] }>("/admin/auth/status");
-  if (Array.isArray(st.permissions)) guardarPermissoes(st.permissions);
+  const st = await api<{ totp_enabled: boolean; verified: boolean; owner?: boolean; permissions?: string[] }>("/admin/auth/status");
+  if (Array.isArray(st.permissions)) guardarPermissoes(st.owner ? [...st.permissions, PERMISSAO_DO_DONO] : st.permissions);
   if (st.verified) return abrir();
   try {
     await api("/admin/campaigns");
@@ -74,6 +83,9 @@ function abrir(): Etapa {
   return "pronto";
 }
 
+/** Para quem já está logado: `totp_enabled` diz se o fator já foi cadastrado (DEC-177). */
+export const lerSegundoFator = () => api<{ totp_enabled: boolean }>("/admin/auth/status");
+
 export const iniciarConfiguracao = () => api<Configuracao>("/admin/auth/totp/setup", { method: "POST" });
 
 /** Confirma o primeiro código: devolve os 8 códigos de recuperação, que só aparecem agora. */
@@ -81,21 +93,56 @@ export async function confirmarConfiguracao(code: string): Promise<string[]> {
   const r = await api<TokenDoPainel & { recovery_codes: string[] }>("/admin/auth/totp/confirm", {
     method: "POST",
     body: { code: code.trim() },
+    headers: cabecalhoDoModo(),
   });
-  trocarToken(r.access_token, r.expires_in, false);
+  trocarToken(r, false);
   return r.recovery_codes;
 }
 
 /** O código de 6 dígitos ou um de recuperação ("ABCDE-FGHJK"). */
 export async function verificarCodigo(code: string): Promise<void> {
-  const r = await api<TokenDoPainel>("/admin/auth/totp/verify", { method: "POST", body: { code: code.trim() } });
-  trocarToken(r.access_token, r.expires_in, true);
+  const r = await api<TokenDoPainel>("/admin/auth/totp/verify", {
+    method: "POST",
+    body: { code: code.trim() },
+    headers: cabecalhoDoModo(),
+  });
+  trocarToken(r, true);
 }
 
 export { liberarSessao as concluirEntrada };
 
-/** Sai; no modo cookie também pede ao Backend para apagar os cookies (POST /auth/web/logout, 204). */
+/**
+ * Sai: encerra a sessão do painel (POST /admin/auth/logout, 204) quando ela é renovável e,
+ * no modo cookie, também pede ao Backend para apagar os cookies (POST /auth/web/logout, 204).
+ */
 export function sair(): void {
+  const s = lerSessao();
+  if (s?.renovavel) {
+    api("/admin/auth/logout", {
+      method: "POST",
+      auth: false,
+      body: s.cookie ? undefined : { refresh_token: s.refreshDoPainel },
+      headers: cabecalhoDoModo(),
+    }).catch(() => undefined);
+  }
   if (modoCookie()) api("/auth/web/logout", { method: "POST" }).catch(() => undefined);
   limparSessao();
+}
+
+/* ───────── Duração da sessão do painel (BAK sessao-configuravel-do-painel, 7a05de0) ───────── */
+
+export type DuracaoDaSessao = { idle_minutes: number; options: number[]; max_days: number };
+
+/** Só o dono lê e muda; convidado recebe 403. */
+export const lerDuracaoDaSessao = () => api<DuracaoDaSessao>("/admin/session-settings");
+
+export const mudarDuracaoDaSessao = (idle_minutes: number) =>
+  api<DuracaoDaSessao>("/admin/session-settings", { method: "PUT", body: { idle_minutes } });
+
+/** 60 → "1 hora", 480 → "8 horas", 10080 → "7 dias": a maior unidade inteira. */
+export function rotuloDaDuracao(minutos: number): string {
+  const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+  if (minutos % 1440 === 0 && minutos >= 1440 && minutos !== 1440) return plural(minutos / 1440, "dia", "dias");
+  if (minutos % 60 === 0) return plural(minutos / 60, "hora", "horas");
+  return plural(minutos, "minuto", "minutos");
 }

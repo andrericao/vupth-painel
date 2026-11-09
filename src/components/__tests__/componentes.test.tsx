@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen, within } from "@testing-library/react-native";
 import { Text } from "react-native";
 
 import { ativo, lerRecolhido, MENU, Shell } from "../Shell";
+import { PERMISSAO_DA_ROTA } from "../../lib/admin";
 import { Aviso, Barra, Botao, Campo, Cartao, Estado, Pilulas } from "../ui";
 
 let mockLargura = 1280;
@@ -150,6 +151,23 @@ describe("Shell", () => {
     localStorage.clear();
   });
 
+  it("o botão de recolher fica no rodapé fixo, fora da lista que rola", () => {
+    largura(1280);
+    localStorage.clear();
+    render(
+      <Shell atual="/" nome="André" onIr={jest.fn()} onSair={jest.fn()}>
+        <Text>conteúdo</Text>
+      </Shell>,
+    );
+    const lista = within(screen.getByTestId("menu-lateral"));
+    const rodape = within(screen.getByTestId("rodape-lateral"));
+    MENU.forEach((m) => expect(lista.getByTestId(`menu-${m.rota}`)).toBeTruthy());
+    ["recolher-menu", "sair", "tema"].forEach((id) => {
+      expect(rodape.getByTestId(id)).toBeTruthy();
+      expect(lista.queryByTestId(id)).toBeNull();
+    });
+  });
+
   it("sem storage o menu começa aberto e recolhe só até recarregar", () => {
     largura(1280);
     const spy = jest.spyOn(localStorage, "getItem").mockImplementation(() => {
@@ -168,6 +186,10 @@ describe("Shell", () => {
     expect(screen.queryByText("Campanhas")).toBeNull();
     spy.mockRestore();
     set.mockRestore();
+  });
+
+  it("toda tela do menu declara a permissão que pede", () => {
+    MENU.forEach((m) => expect(PERMISSAO_DA_ROTA[m.rota]).toBeTruthy());
   });
 
   it("esconde do menu a tela que a permissão não dá (computador e celular)", () => {

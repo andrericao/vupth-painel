@@ -1,4 +1,5 @@
 import { api } from "./api";
+import { PERMISSAO_DO_DONO } from "./session";
 
 // Contrato do Backend: leituras do painel (ab87121, 208d75f, 32ac726). Cada rota exige a sua permissão (403 ADMIN_PERMISSION_DENIED).
 export type Janela = { from: string; to: string };
@@ -277,6 +278,74 @@ export const resolverMultaContestada = (id: string, decision: DecisaoDeMulta) =>
     method: "POST",
     body: { decision },
   });
+/** GET /admin/referrals/payouts (FINANCE): o que está aberto, por campanha e pessoa, com a chave Pix para pagar. */
+export type APagar = {
+  campaign_id: string;
+  campaign_name: string;
+  beneficiary_id: string;
+  beneficiary_name?: string;
+  pix_key_type?: string;
+  pix_key?: string;
+  pix_holder_name?: string;
+  amount: number;
+  credits: number;
+};
+/** Linha imutável do histórico: PAYMENT é o pagamento, REVERSAL o estorno dele; amount é sempre positivo. */
+export type PagamentoFeito = {
+  id: string;
+  professional_id: string;
+  professional_name?: string;
+  campaign_id?: string;
+  campaign_name?: string;
+  type: "PAYMENT" | "REVERSAL";
+  amount: number;
+  paid_at: string;
+  note?: string;
+  reversal_of?: string;
+  reversed: boolean;
+};
+/** to_pay é o aberto agora, sem período; paid é pagamentos menos estornos do período. */
+export type ResumoDePagamento = { professional_id: string; professional_name?: string; to_pay: number; paid: number; last_paid_at?: string };
+export type Periodo = { from?: string; to?: string };
+export const listarAPagar = () => api<APagar[]>("/admin/referrals/payouts");
+export const listarPagamentosFeitos = (p: Periodo) => api<PagamentoFeito[]>(`/admin/referrals/payments${consulta(p)}`);
+export const resumirPagamentos = (p: Periodo) => api<ResumoDePagamento[]>(`/admin/referrals/payments/summary${consulta(p)}`);
+/** GET /admin/referrals/credits (FINANCE): prêmio a prêmio, do mais novo ao mais antigo, até LIMITE_DE_PREMIOS linhas, sem paginação. */
+export type EstadoDoPremio = "LOCKED" | "TO_PAY" | "PAID";
+export type PremioLinha = {
+  credit_id: string;
+  campaign_id: string;
+  campaign_name?: string;
+  professional_id?: string;
+  professional_name?: string;
+  beneficiary_id: string;
+  beneficiary_name?: string;
+  client_name?: string;
+  attendance_id: string;
+  share: string;
+  amount: number;
+  status: EstadoDoPremio;
+  created_at: string;
+  released_at?: string;
+  paid_at?: string;
+  test: boolean;
+};
+export const LIMITE_DE_PREMIOS = 500;
+export type FiltroDePremios = Periodo & { status?: EstadoDoPremio; include_test?: boolean };
+/** include_test só vai quando ligado: sem ele, o Backend deixa o prêmio de teste de fora. */
+export const listarPremios = ({ include_test, ...f }: FiltroDePremios) =>
+  api<PremioLinha[]>(`/admin/referrals/credits${consulta({ ...f, include_test: include_test ? "true" : undefined })}`);
+type Pago = { paid_credits: number; paid_at: string };
+const corpoDaNota = (note: string) => (note.trim() ? { note: note.trim() } : {});
+/** Paga tudo de uma campanha da pessoa, pelo valor exato; a data é a do momento em que marca. */
+export const marcarCampanhaPaga = (campanha: string, pessoa: string, note: string) =>
+  api<Pago>(`/admin/referrals/payouts/${campanha}/${pessoa}/paid`, { method: "POST", body: corpoDaNota(note) });
+/** Paga tudo da pessoa: o Backend grava uma linha por campanha, com a mesma nota. */
+export const marcarPessoaPaga = (pessoa: string, note: string) =>
+  api<Pago>(`/admin/referrals/payouts/${pessoa}/paid`, { method: "POST", body: corpoDaNota(note) });
+/** Estorno de uma linha: os prêmios voltam ao a pagar. 409 PAYMENT_ALREADY_REVERSED, 404 PAYMENT_NOT_FOUND. */
+export const estornarPagamento = (id: string, reason: string) =>
+  api<PagamentoFeito>(`/admin/referrals/payments/${id}/reverse`, { method: "POST", body: { reason: reason.trim() } });
 export const listarAuditoria = (page: number) =>
   api<Pagina<AuditoriaLinha>>(`/admin/audit${consulta({ page, size: TAMANHO_PAGINA })}`);
 
@@ -294,20 +363,25 @@ export const PERMISSAO_DA_ROTA: Record<string, string> = {
   "/usuarios": "USERS",
   "/estabelecimentos": "ESTABLISHMENTS",
   "/campanhas": "CAMPAIGNS",
+  "/calculadora": "CAMPAIGNS",
   "/testes": "ESTABLISHMENTS",
   "/dinheiro": "FINANCE",
   "/dividas": "FINANCE",
   "/premios": "FINANCE",
+  "/a-pagar": "FINANCE",
   "/contas": "FINANCE",
   "/saldo": "FINANCE",
   "/asaas": "FINANCE",
   "/configuracoes": "FINANCE",
   "/multas": "FINANCE",
   "/multas-a-confirmar": "FINANCE",
+  "/multas-contestadas": "FINANCE",
+  "/pagamentos-contestados": "FINANCE",
   "/suporte": "SUPPORT",
   "/alertas": "ALERTS",
   "/auditoria": "AUDIT",
   "/acessos": "ADMIN_USERS",
+  "/recursos": PERMISSAO_DO_DONO,
 };
 
 export function podeVer(rota: string, permissoes?: string[]): boolean {

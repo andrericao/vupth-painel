@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
 
+import { AvisoDeTaxas } from "../components/AvisoDeTaxas";
 import { Dica, Leitura, Numero, Titulo } from "../components/leitura";
 import { Aviso, Botao, Cartao, Estado } from "../components/ui";
 import { listarDividas, lerDividaReal, mudarDividaReal, quitarDivida } from "../lib/admin";
@@ -46,6 +47,7 @@ export function Dividas() {
   return (
     <View className="gap-5">
       <Titulo titulo="Dívidas" resumo="O que cada profissional deve ao app por fora do pagamento, real e simulado." />
+      <AvisoDeTaxas />
       {erro ? <Aviso texto={erro} /> : null}
       {aviso ? <Aviso tom="atencao" texto={aviso} /> : null}
       <Leitura carregando={flag.carregando} erro={flag.erro} onTentar={flag.recarregar}>

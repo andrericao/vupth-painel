@@ -1,5 +1,5 @@
 import { apiBaseUrl, modoCookie } from "./config";
-import { lerSessao, limparSessao, tokenEmMemoria } from "./session";
+import { lerSessao, limparSessao, precisaRenovar, tokenEmMemoria, trocarToken, type TokenDoPainel } from "./session";
 
 /** Erro do Backend: o status e o `code` do corpo (ex.: CAMPAIGN_INVALID), com a mensagem pronta para a tela. */
 export class ApiError extends Error {
@@ -22,6 +22,45 @@ const MENSAGENS: Record<number, string> = {
 
 type Opcoes = { method?: string; body?: unknown; auth?: boolean; headers?: Record<string, string> };
 
+/** No modo cookie, as rotas da sessão do painel pedem X-Auth-Mode: cookie (o refresh vai no cookie vupth_art). */
+export function cabecalhoDoModo(): Record<string, string> | undefined {
+  return modoCookie() ? { "X-Auth-Mode": "cookie" } : undefined;
+}
+
+/** Fim da sessão do painel: o refresh venceu (tempo parado) ou foi encerrado (senha trocada, outra aba etc.). */
+const FIM_DA_SESSAO = new Set(["ADMIN_SESSION_EXPIRED", "ADMIN_SESSION_INVALID"]);
+
+let renovando: Promise<void> | null = null;
+
+/**
+ * Renova o token do painel (POST /admin/auth/refresh) sem pedir o código. Uma renovação por vez:
+ * pedidos ao mesmo tempo esperam a mesma. Sessão terminada (401) limpa tudo e volta para a entrada.
+ */
+export function renovarSessao(): Promise<void> {
+  renovando ??= (async () => {
+    const s = lerSessao();
+    if (!s) return;
+    try {
+      const r = await api<TokenDoPainel>("/admin/auth/refresh", {
+        method: "POST",
+        auth: false,
+        body: s.cookie ? undefined : { refresh_token: s.refreshDoPainel },
+        headers: cabecalhoDoModo(),
+      });
+      trocarToken(r, false);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) {
+        limparSessao();
+        throw new ApiError(401, e.code, MENSAGENS[401]);
+      }
+      throw e;
+    }
+  })().finally(() => {
+    renovando = null;
+  });
+  return renovando;
+}
+
 /** Lê um cookie legível (o vupth_csrf); o de token é HttpOnly e o navegador não deixa ler. */
 export function lerCookie(nome: string): string | null {
   let todos = "";
@@ -37,10 +76,29 @@ export function lerCookie(nome: string): string | null {
   return null;
 }
 
-export async function api<T>(
-  caminho: string,
-  { method = "GET", body, auth = true, headers: extras }: Opcoes = {},
-): Promise<T> {
+export async function api<T>(caminho: string, opcoes: Opcoes = {}): Promise<T> {
+  const auth = opcoes.auth !== false;
+  if (auth && precisaRenovar(lerSessao())) await renovarSessao();
+  try {
+    return await pedir<T>(caminho, opcoes);
+  } catch (e) {
+    if (!auth || !(e instanceof ApiError) || e.status !== 401 || e.code?.startsWith("ADMIN_TOTP")) throw e;
+    // Token do painel recusado no meio da sessão (relógio adiantado, aba parada): renova uma vez e repete.
+    if (!FIM_DA_SESSAO.has(e.code ?? "") && lerSessao()?.renovavel) {
+      await renovarSessao();
+      try {
+        return await pedir<T>(caminho, opcoes);
+      } catch (de) {
+        if (de instanceof ApiError && de.status === 401) limparSessao();
+        throw de;
+      }
+    }
+    limparSessao();
+    throw e;
+  }
+}
+
+async function pedir<T>(caminho: string, { method = "GET", body, auth = true, headers: extras }: Opcoes): Promise<T> {
   const cookie = modoCookie();
   const headers: Record<string, string> = { Accept: "application/json", ...extras };
   if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -72,8 +130,6 @@ export async function api<T>(
 
   if (!resposta.ok) {
     const code = typeof dados?.code === "string" ? dados.code : null;
-    if (resposta.status === 401 && auth && code !== "ADMIN_TOTP_INVALID" && code !== "ADMIN_TOTP_REQUIRED")
-      limparSessao();
     const msg =
       (typeof dados?.message === "string" && dados.message) ||
       MENSAGENS[resposta.status] ||

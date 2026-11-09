@@ -1,0 +1,166 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+
+import * as A from "../../lib/admin";
+import { ApiError } from "../../lib/api";
+import { periodoSP } from "../../lib/format";
+import { APagarEPagos } from "../APagarEPagos";
+
+jest.mock("../../lib/admin", () => ({
+  ...jest.requireActual("../../lib/admin"),
+  listarAPagar: jest.fn(),
+  listarPagamentosFeitos: jest.fn(),
+  resumirPagamentos: jest.fn(),
+  marcarCampanhaPaga: jest.fn(),
+  marcarPessoaPaga: jest.fn(),
+  estornarPagamento: jest.fn(),
+}));
+const m = A as jest.Mocked<typeof A>;
+
+const aberto = (campanha: string, amount: number, extra: Partial<A.APagar> = {}): A.APagar => ({
+  campaign_id: campanha,
+  campaign_name: `Campanha ${campanha}`,
+  beneficiary_id: "p1",
+  beneficiary_name: "Zé",
+  pix_key_type: "EMAIL",
+  pix_key: "ze@x.com",
+  amount,
+  credits: 1,
+  ...extra,
+});
+const linha = (id: string, extra: Partial<A.PagamentoFeito> = {}): A.PagamentoFeito => ({
+  id,
+  professional_id: "p1",
+  professional_name: "Zé",
+  campaign_name: "Campanha c1",
+  type: "PAYMENT",
+  amount: 10,
+  paid_at: "2026-11-05T10:00:00-03:00",
+  reversed: false,
+  ...extra,
+});
+const pago = { paid_credits: 1, paid_at: "x" };
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  m.listarAPagar.mockResolvedValue([aberto("c1", 10), aberto("c2", 5)]);
+  m.listarPagamentosFeitos.mockResolvedValue([linha("l1"), linha("l2", { reversed: true }), linha("l3", { type: "REVERSAL", reversal_of: "l2" })]);
+  m.resumirPagamentos.mockResolvedValue([
+    { professional_id: "p1", professional_name: "Zé", to_pay: 15, paid: 10 },
+    { professional_id: "p2", professional_name: "Ana", to_pay: 3, paid: 0 },
+  ]);
+});
+
+describe("periodoSP", () => {
+  it("o fim vira o começo do dia seguinte, porque o to não é incluso", () => {
+    expect(periodoSP("2026-11-01", "2026-11-30")).toEqual({ from: "2026-11-01T00:00:00-03:00", to: "2026-12-01T00:00:00-03:00" });
+    expect(periodoSP(null, null)).toEqual({ from: undefined, to: undefined });
+  });
+});
+
+describe("aba A pagar", () => {
+  it("paga uma campanha só depois de confirmar, com a nota", async () => {
+    m.marcarCampanhaPaga.mockResolvedValue(pago);
+    render(<APagarEPagos />);
+    await waitFor(() => expect(screen.getByTestId("pessoa-p1")).toBeTruthy());
+    expect(screen.getByTestId("pix-p1")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("pagar-c1-p1"));
+    expect(m.marcarCampanhaPaga).not.toHaveBeenCalled();
+    fireEvent.changeText(screen.getByTestId("nota-c1-p1"), "E123");
+    fireEvent.press(screen.getByTestId("confirmar-c1-p1"));
+    await waitFor(() => expect(m.marcarCampanhaPaga).toHaveBeenCalledWith("c1", "p1", "E123"));
+    await waitFor(() => expect(m.listarAPagar).toHaveBeenCalledTimes(2));
+  });
+
+  it("paga tudo da pessoa pelo total", async () => {
+    m.marcarPessoaPaga.mockResolvedValue(pago);
+    render(<APagarEPagos />);
+    await waitFor(() => expect(screen.getByTestId("pagar-tudo-p1")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("pagar-tudo-p1"));
+    fireEvent.press(screen.getByTestId("confirmar-p1"));
+    await waitFor(() => expect(m.marcarPessoaPaga).toHaveBeenCalledWith("p1", ""));
+    expect(m.marcarCampanhaPaga).not.toHaveBeenCalled();
+  });
+
+  it("uma campanha só não oferece pagar tudo, e cancelar volta ao botão", async () => {
+    m.listarAPagar.mockResolvedValue([aberto("c1", 10, { pix_key: undefined, beneficiary_name: undefined })]);
+    render(<APagarEPagos />);
+    await waitFor(() => expect(screen.getByTestId("pagar-c1-p1")).toBeTruthy());
+    expect(screen.queryByTestId("pagar-tudo-p1")).toBeNull();
+    expect(screen.getByText("Sem chave Pix")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("pagar-c1-p1"));
+    fireEvent.press(screen.getByTestId("cancelar-c1-p1"));
+    expect(screen.getByTestId("pagar-c1-p1")).toBeTruthy();
+  });
+
+  it("nada em aberto explica em português", async () => {
+    m.marcarPessoaPaga.mockRejectedValue(new ApiError(404, "REFERRAL_NOTHING_TO_PAY", "x"));
+    render(<APagarEPagos />);
+    await waitFor(() => expect(screen.getByTestId("pagar-tudo-p1")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("pagar-tudo-p1"));
+    fireEvent.press(screen.getByTestId("confirmar-p1"));
+    await waitFor(() => expect(screen.getByText("Não há mais nada em aberto para esta pessoa.")).toBeTruthy());
+  });
+
+  it("sem nada a pagar mostra o vazio", async () => {
+    m.listarAPagar.mockResolvedValue([]);
+    render(<APagarEPagos />);
+    await waitFor(() => expect(screen.getByTestId("vazio-a-pagar")).toBeTruthy());
+  });
+});
+
+describe("aba Pagos", () => {
+  async function abrir() {
+    render(<APagarEPagos />);
+    fireEvent.press(screen.getByTestId("aba-pagos"));
+    await waitFor(() => expect(screen.getByTestId("pago-l1")).toBeTruthy());
+  }
+
+  it("só o pagamento ainda não estornado pode ser estornado, e quem não recebeu fica fora do resumo", async () => {
+    await abrir();
+    expect(screen.getByTestId("estornar-l1")).toBeTruthy();
+    expect(screen.queryByTestId("estornar-l2")).toBeNull();
+    expect(screen.queryByTestId("estornar-l3")).toBeNull();
+    expect(screen.getByTestId("resumo-p1")).toBeTruthy();
+    expect(screen.queryByTestId("resumo-p2")).toBeNull();
+  });
+
+  it("estorno exige motivo", async () => {
+    m.estornarPagamento.mockResolvedValue(linha("l9", { type: "REVERSAL" }));
+    await abrir();
+    fireEvent.press(screen.getByTestId("estornar-l1"));
+    fireEvent.press(screen.getByTestId("confirmar-estorno-l1"));
+    expect(m.estornarPagamento).not.toHaveBeenCalled();
+    fireEvent.changeText(screen.getByTestId("motivo-l1"), "Pix devolvido");
+    fireEvent.press(screen.getByTestId("confirmar-estorno-l1"));
+    await waitFor(() => expect(m.estornarPagamento).toHaveBeenCalledWith("l1", "Pix devolvido"));
+    await waitFor(() => expect(m.listarPagamentosFeitos).toHaveBeenCalledTimes(2));
+  });
+
+  it("estorno repetido explica em português", async () => {
+    m.estornarPagamento.mockRejectedValue(new ApiError(409, "PAYMENT_ALREADY_REVERSED", "x"));
+    await abrir();
+    fireEvent.press(screen.getByTestId("estornar-l1"));
+    fireEvent.changeText(screen.getByTestId("motivo-l1"), "x");
+    fireEvent.press(screen.getByTestId("confirmar-estorno-l1"));
+    await waitFor(() => expect(screen.getByText("Este pagamento já foi estornado.")).toBeTruthy());
+  });
+
+  it("o período filtra as duas consultas e data errada avisa sem filtrar", async () => {
+    await abrir();
+    fireEvent.changeText(screen.getByTestId("de"), "01112026");
+    await waitFor(() => expect(m.listarPagamentosFeitos).toHaveBeenLastCalledWith({ from: "2026-11-01T00:00:00-03:00", to: undefined }));
+    expect(m.resumirPagamentos).toHaveBeenLastCalledWith({ from: "2026-11-01T00:00:00-03:00", to: undefined });
+    fireEvent.changeText(screen.getByTestId("ate"), "01102026");
+    await waitFor(() => expect(screen.getByText("A data final vem antes da inicial.")).toBeTruthy());
+    fireEvent.changeText(screen.getByTestId("ate"), "31022026");
+    await waitFor(() => expect(screen.getByText("Data inválida.")).toBeTruthy());
+  });
+
+  it("sem pagamentos mostra o vazio", async () => {
+    m.listarPagamentosFeitos.mockResolvedValue([]);
+    m.resumirPagamentos.mockResolvedValue([]);
+    render(<APagarEPagos />);
+    fireEvent.press(screen.getByTestId("aba-pagos"));
+    await waitFor(() => expect(screen.getByTestId("vazio-pagos")).toBeTruthy());
+  });
+});
