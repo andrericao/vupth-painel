@@ -26,8 +26,10 @@ SAIDA=$(mktemp)
 CODIGO=$(mktemp)
 # DEC-33: o jest e' pesado — espera a vez na trava da maquina (um pesado por vez).
 if [ -z "$VUPTH_TRAVA" ]; then TRAVA="flock /tmp/vupth-maestro.lock"; else TRAVA=""; fi
-{ $TRAVA npm test -- --ci --coverage --silent 2>&1; echo $? > "$CODIGO"; } | tee "$SAIDA"
+# Com set -e, o jest que falha encerraria o bloco antes de gravar o codigo: o "|| RC_=$?" o segura.
+{ RC_=0; $TRAVA npm test -- --ci --coverage --silent 2>&1 || RC_=$?; echo "$RC_" > "$CODIGO"; } | tee "$SAIDA"
 RC=$(cat "$CODIGO")
+RC=${RC:-1}
 rm -f "$CODIGO"
 if [ "$RC" != "0" ]; then
   LOG="$LOGS/$(date +%Y-%m-%d_%H%M%S)_jest_FALHA.txt"
