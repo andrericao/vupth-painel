@@ -172,7 +172,7 @@ export type RelatorioAsaas = {
 /** `connected` é o efetivo; `changes_at` (quando o Backend devolver) é o dia em que a cobrança do app passa a valer. */
 export type ConexaoAsaas = { connected: boolean; mode: string; configured: boolean; changes_at?: string };
 
-export const TAMANHO_PAGINA = 20;
+export const TAMANHO_PAGINA = 25; // página do histórico e das listas (ADM-3, Backend 39461dc)
 
 function consulta(params: Record<string, string | number | undefined>): string {
   const q = new URLSearchParams();

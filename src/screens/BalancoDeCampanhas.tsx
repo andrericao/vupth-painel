@@ -13,7 +13,7 @@ const TODAS = "TODAS";
 /** Quanto cada campanha gerou e onde esse dinheiro está: travado, a pagar ou pago. O período vale para a data em que o prêmio nasceu. */
 export function BalancoDeCampanhas({ campanhas }: { campanhas: Campaign[] }) {
   const [campanha, setCampanha] = useState(TODAS);
-  const p = usePeriodo();
+  const p = usePeriodo({ padrao: "nenhum" });
   const id = campanha === TODAS ? undefined : campanha;
   const r = useCarga(`balanco:${id ?? ""}:${p.periodo.from ?? ""}:${p.periodo.to ?? ""}`, () => lerBalanco({ campaign_id: id, ...p.periodo }));
   const linhas = r.dado ?? [];

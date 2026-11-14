@@ -33,13 +33,13 @@ describe("admin", () => {
     await lerAlertas(72);
     expect(chamar).toHaveBeenLastCalledWith("/admin/alerts?hours=72");
     await listarUsuarios(" ana ", 2);
-    expect(chamar).toHaveBeenLastCalledWith("/admin/users?q=ana&page=2&size=20");
+    expect(chamar).toHaveBeenLastCalledWith("/admin/users?q=ana&page=2&size=25");
     await listarLojas("", 0);
-    expect(chamar).toHaveBeenLastCalledWith("/admin/establishments?page=0&size=20");
+    expect(chamar).toHaveBeenLastCalledWith("/admin/establishments?page=0&size=25");
     await listarSuporte(3);
-    expect(chamar).toHaveBeenLastCalledWith("/admin/support/messages?page=3&size=20");
+    expect(chamar).toHaveBeenLastCalledWith("/admin/support/messages?page=3&size=25");
     await listarAuditoria(1);
-    expect(chamar).toHaveBeenLastCalledWith("/admin/audit?page=1&size=20");
+    expect(chamar).toHaveBeenLastCalledWith("/admin/audit?page=1&size=25");
   });
 
   it("listarPremios só manda include_test quando ligado: sem ele, o prêmio de teste fica fora", async () => {

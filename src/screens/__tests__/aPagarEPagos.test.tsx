@@ -14,6 +14,7 @@ jest.mock("../../lib/admin", () => ({
   marcarPessoaPaga: jest.fn(),
   estornarPagamento: jest.fn(),
 }));
+jest.mock("../../lib/format", () => ({ ...jest.requireActual("../../lib/format"), hojeSP: () => "2026-11-13" }));
 const m = A as jest.Mocked<typeof A>;
 
 const aberto = (campanha: string, amount: number, extra: Partial<A.APagar> = {}): A.APagar => ({
@@ -148,8 +149,8 @@ describe("aba Pagos", () => {
   it("o período filtra as duas consultas e data errada avisa sem filtrar", async () => {
     await abrir();
     fireEvent.changeText(screen.getByTestId("de"), "01112026");
-    await waitFor(() => expect(m.listarPagamentosFeitos).toHaveBeenLastCalledWith({ from: "2026-11-01T00:00:00-03:00", to: undefined }));
-    expect(m.resumirPagamentos).toHaveBeenLastCalledWith({ from: "2026-11-01T00:00:00-03:00", to: undefined });
+    await waitFor(() => expect(m.listarPagamentosFeitos).toHaveBeenLastCalledWith({ from: "2026-11-01T00:00:00-03:00", to: "2026-11-14T00:00:00-03:00" }));
+    expect(m.resumirPagamentos).toHaveBeenLastCalledWith({ from: "2026-11-01T00:00:00-03:00", to: "2026-11-14T00:00:00-03:00" });
     fireEvent.changeText(screen.getByTestId("ate"), "01102026");
     await waitFor(() => expect(screen.getByText("A data final vem antes da inicial.")).toBeTruthy());
     fireEvent.changeText(screen.getByTestId("ate"), "31022026");
