@@ -5,6 +5,7 @@ import { Aviso, Botao, Campo } from "../components/ui";
 import { ApiError } from "../lib/api";
 import { entrar, etapaDoSegundoFator } from "../lib/auth";
 import { SegundoFator } from "./SegundoFator";
+import { LinksLegais } from "../components/LinksLegais";
 
 /** E-mail e senha; depois o segundo fator (código do Google Authenticator), quando o Backend o exige. */
 export function Entrar({ onEntrou }: { onEntrou: () => void }) {
@@ -70,6 +71,7 @@ export function Entrar({ onEntrou }: { onEntrou: () => void }) {
           </>
         )}
       </View>
+      <LinksLegais />
     </View>
   );
 }

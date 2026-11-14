@@ -34,6 +34,7 @@ import {
 import { podeVer } from "../lib/admin";
 import { escolherTema, proximaEscolha, useEscolha, type Escolha } from "../escolhaDeTema";
 import { useCor } from "../useCor";
+import { LinksLegais } from "./LinksLegais";
 
 export type ItemMenu = { rota: string; nome: string; Icone: LucideIcon };
 
@@ -134,6 +135,7 @@ export function Shell({ atual, nome, permissoes, onIr, onSair, children }: Props
         </View>
         <ScrollView className="min-h-0 flex-1" contentContainerClassName="gap-4 p-4">
           {children}
+          <LinksLegais />
         </ScrollView>
         <ScrollView testID="barra-de-baixo" horizontal className="h-16 shrink-0 grow-0 bg-vupth-surface" contentContainerClassName="px-2">
           {menu.map((m) => (
@@ -195,6 +197,7 @@ export function Shell({ atual, nome, permissoes, onIr, onSair, children }: Props
             expandido={!recolhido}
             onPress={alternar}
           />
+          <LinksLegais empilhado={recolhido} />
         </View>
       </View>
       <ScrollView className="flex-1" contentContainerClassName="mx-auto w-full max-w-6xl gap-5 p-8">
