@@ -13,11 +13,9 @@ jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({
 describe("LinksLegais (ADM-3 termos-sempre-no-rodape)", () => {
   afterEach(() => jest.restoreAllMocks());
 
-  it("aponta para as páginas do web do Client: produção no domínio, o resto na prévia", () => {
-    expect(linkLegal("termos", "prod")).toBe("https://app.vupth.com/termos");
-    expect(linkLegal("privacidade", "prod")).toBe("https://app.vupth.com/privacidade");
-    expect(linkLegal("termos", "staging")).toBe("https://dev.vupth.pages.dev/termos");
-    expect(linkLegal("privacidade", undefined)).toBe("https://dev.vupth.pages.dev/privacidade");
+  it("aponta para as páginas do site do Suporte (fonte única, ADM-4)", () => {
+    expect(linkLegal("termos")).toBe("https://suporte.vupth.com/termos");
+    expect(linkLegal("privacidade")).toBe("https://suporte.vupth.com/privacidade");
   });
 
   it("abre cada página e não quebra sem navegador", async () => {
@@ -27,8 +25,8 @@ describe("LinksLegais (ADM-3 termos-sempre-no-rodape)", () => {
     fireEvent.press(screen.getByTestId("link-termos"));
     fireEvent.press(screen.getByTestId("link-privacidade"));
     await Promise.resolve();
-    expect(abrir).toHaveBeenNthCalledWith(1, "https://dev.vupth.pages.dev/termos");
-    expect(abrir).toHaveBeenNthCalledWith(2, "https://dev.vupth.pages.dev/privacidade");
+    expect(abrir).toHaveBeenNthCalledWith(1, "https://suporte.vupth.com/termos");
+    expect(abrir).toHaveBeenNthCalledWith(2, "https://suporte.vupth.com/privacidade");
   });
 
   it("empilhado (lateral recolhida) usa os rótulos curtos", () => {
@@ -45,9 +43,9 @@ describe("LinksLegais (ADM-3 termos-sempre-no-rodape)", () => {
       </Shell>,
     );
     const rodape = screen.getByTestId("rodape-lateral");
-    const filhos = rodape.children as unknown as { props: { testID?: string } }[];
+    const filhos = rodape.children as unknown as { type: unknown }[];
     expect(within(rodape).getByTestId("links-legais")).toBeTruthy();
-    expect(filhos[filhos.length - 1].props.testID).toBe("links-legais");
+    expect(filhos[filhos.length - 1].type).toBe(LinksLegais);
   });
 
   it("no celular, fecha a página, depois do conteúdo", () => {

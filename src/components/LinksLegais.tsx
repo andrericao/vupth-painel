@@ -2,14 +2,15 @@ import { Linking, Pressable, Text, View } from "react-native";
 
 // ADM-3 termos-sempre-no-rodape (André, 14/11): "Termos de uso · Política de privacidade" é o último elemento da
 // tela, abaixo do Sair, centralizado, fonte pequena e textSecondary — igual ao Client e ao Partner (LinksLegais).
-// As páginas são as do web do Client, que valem para todos os apps (paginas-legais); quando o Suporte virar a
-// fonte única (SUP-1), muda só o endereço abaixo.
+// ADM-4 termos-vem-do-suporte (André, 14/11): os termos moram só no site do Suporte (fonte única), em
+// qualquer ambiente — é a mesma página para todos os apps.
 
 type Pagina = "termos" | "privacidade";
 
-export function linkLegal(pagina: Pagina, env: string | undefined = process.env.EXPO_PUBLIC_API_ENV): string {
-  const raiz = env === "prod" ? "https://app.vupth.com" : "https://dev.vupth.pages.dev";
-  return `${raiz}/${pagina}`;
+export const SITE_DO_SUPORTE = "https://suporte.vupth.com";
+
+export function linkLegal(pagina: Pagina): string {
+  return `${SITE_DO_SUPORTE}/${pagina}`;
 }
 
 async function abrir(url: string) {
