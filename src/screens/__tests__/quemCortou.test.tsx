@@ -9,6 +9,7 @@ jest.mock("../../lib/admin", () => ({
   listarPremios: jest.fn(),
   listarPremiosPendentes: jest.fn(),
 }));
+jest.mock("../../lib/format", () => ({ ...jest.requireActual("../../lib/format"), hojeSP: () => "2026-11-13" }));
 const m = A as jest.Mocked<typeof A>;
 
 const linha = (id: string, extra: Partial<A.PremioLinha> = {}): A.PremioLinha => ({
@@ -44,7 +45,7 @@ describe("Quem cortou", () => {
     expect(screen.getByText("R$ 5,00 · A pagar")).toBeTruthy();
     expect(screen.getByText("R$ 10,00 · Pago")).toBeTruthy();
     expect(screen.getByText("R$ 15,00")).toBeTruthy();
-    expect(m.listarPremios).toHaveBeenCalledWith({ status: undefined, include_test: false });
+    expect(m.listarPremios).toHaveBeenCalledWith({ from: "2026-10-15T00:00:00-03:00", to: "2026-11-14T00:00:00-03:00", status: undefined, include_test: false });
     expect(screen.queryByText("Teste")).toBeNull();
   });
 
@@ -54,7 +55,7 @@ describe("Quem cortou", () => {
     await screen.findByTestId("corte-1");
     fireEvent.press(screen.getByTestId("testes-com"));
     await screen.findByTestId("corte-t");
-    expect(m.listarPremios).toHaveBeenLastCalledWith({ status: undefined, include_test: true });
+    expect(m.listarPremios).toHaveBeenLastCalledWith({ from: "2026-10-15T00:00:00-03:00", to: "2026-11-14T00:00:00-03:00", status: undefined, include_test: true });
     expect(screen.getByText("Teste")).toBeTruthy();
     expect(screen.getByText("R$ 5,00")).toBeTruthy();
     expect(screen.queryByText("R$ 105,00")).toBeNull();
@@ -64,7 +65,7 @@ describe("Quem cortou", () => {
     render(<QuemCortou />);
     await screen.findByTestId("corte-1");
     fireEvent.press(screen.getByTestId("estado-LOCKED"));
-    await waitFor(() => expect(m.listarPremios).toHaveBeenLastCalledWith({ status: "LOCKED", include_test: false }));
+    await waitFor(() => expect(m.listarPremios).toHaveBeenLastCalledWith({ from: "2026-10-15T00:00:00-03:00", to: "2026-11-14T00:00:00-03:00", status: "LOCKED", include_test: false }));
     fireEvent.changeText(screen.getByTestId("de"), "01112026");
     fireEvent.changeText(screen.getByTestId("ate"), "05112026");
     await waitFor(() =>

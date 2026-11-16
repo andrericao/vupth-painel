@@ -69,7 +69,7 @@ const din = (x: number) => ({
   penalties_charged: x,
 });
 const janela = { from: "2026-10-22T00:00:00-03:00", to: "2026-10-22T12:00:00-03:00" };
-const pagina = <T,>(items: T[], total = items.length) => ({ items, page: 0, size: 20, total });
+const pagina = <T,>(items: T[], total = items.length) => ({ items, page: 0, size: 25, total });
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -131,7 +131,7 @@ describe("Usuários, Estabelecimentos e Auditoria", () => {
           { id: "u2", name: "Beto", email: "beto@x.com", roles: [], active: false, deleted: false, created_at: "2026-10-01T12:00:00Z" },
           { id: "u3", name: "Caio", email: "caio@x.com", roles: ["ADMIN"], active: true, deleted: true, created_at: "2026-10-01T12:00:00Z" },
         ],
-        45,
+        60,
       ),
     );
     render(<Usuarios />);
