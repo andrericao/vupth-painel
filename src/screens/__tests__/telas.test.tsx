@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 
 import { ApiError } from "../../lib/api";
 import * as auth from "../../lib/auth";
@@ -54,6 +54,14 @@ beforeEach(() => {
 });
 
 describe("Entrar", () => {
+  it("o cartão fica no meio e os Termos fora dele, colados no fim da janela (pedido de 15/11)", () => {
+    render(<Entrar onEntrou={jest.fn()} />);
+    const meio = screen.getByTestId("meio-do-entrar");
+    expect(JSON.stringify([meio.props.className, meio.props.style])).toMatch(/flex-1|"flex":1/);
+    expect(within(meio).queryByTestId("links-legais")).toBeNull();
+    expect(screen.getByTestId("links-legais")).toBeTruthy();
+  });
+
   it("pede e-mail e senha antes de chamar", () => {
     render(<Entrar onEntrou={jest.fn()} />);
     fireEvent.press(screen.getByTestId("entrar"));

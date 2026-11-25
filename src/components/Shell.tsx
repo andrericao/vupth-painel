@@ -133,9 +133,12 @@ export function Shell({ atual, nome, permissoes, onIr, onSair, children }: Props
             <LogOut color={cor.textPrimary} size={20} />
           </Pressable>
         </View>
-        <ScrollView className="min-h-0 flex-1" contentContainerClassName="gap-4 p-4">
+        <ScrollView className="min-h-0 flex-1" contentContainerClassName="grow gap-4 p-4">
           {children}
-          <LinksLegais />
+          {/* mt-auto: com pouco conteúdo, os Termos descem até o fim da janela, não ficam no meio. */}
+          <View testID="rodape-celular" className="mt-auto">
+            <LinksLegais />
+          </View>
         </ScrollView>
         <ScrollView testID="barra-de-baixo" horizontal className="h-16 shrink-0 grow-0 bg-vupth-surface" contentContainerClassName="px-2">
           {menu.map((m) => (

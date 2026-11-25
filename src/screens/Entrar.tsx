@@ -44,32 +44,35 @@ export function Entrar({ onEntrou }: { onEntrou: () => void }) {
   }
 
   return (
-    <View className="flex-1 items-center justify-center bg-vupth-background p-4">
-      <View className="w-full max-w-sm gap-5 rounded-card bg-vupth-surface p-8">
-        <View className="gap-1">
-          <Text className="text-2xl font-heading text-vupth-textPrimary">vupth · painel</Text>
-          <Text className="text-vupth-textSecondary">Só para a conta de administrador.</Text>
+    <View className="flex-1 bg-vupth-background p-4">
+      {/* O cartão fica no meio; os Termos, colados no fim da janela (pedido de 15/11: no Suporte ficaram no meio). */}
+      <View testID="meio-do-entrar" className="w-full flex-1 items-center justify-center">
+        <View className="w-full max-w-sm gap-5 rounded-card bg-vupth-surface p-8">
+          <View className="gap-1">
+            <Text className="text-2xl font-heading text-vupth-textPrimary">vupth · painel</Text>
+            <Text className="text-vupth-textSecondary">Só para a conta de administrador.</Text>
+          </View>
+          {etapa ? (
+            <SegundoFator etapa={etapa} onPronto={onEntrou} />
+          ) : (
+            <>
+              <Campo testID="email" rotulo="E-mail" valor={email} onChange={setEmail} erro={erroEmail} onEnviar={enviar} placeholder="voce@exemplo.com" />
+              <Campo
+                testID="senha"
+                rotulo="Senha"
+                valor={senha}
+                onChange={setSenha}
+                erro={erroSenha}
+                dica="De 6 a 64 caracteres"
+                maxLength={64}
+                onEnviar={enviar}
+                senha
+              />
+              {erro ? <Aviso texto={erro} /> : null}
+              <Botao testID="entrar" titulo="Entrar" onPress={enviar} carregando={enviando} />
+            </>
+          )}
         </View>
-        {etapa ? (
-          <SegundoFator etapa={etapa} onPronto={onEntrou} />
-        ) : (
-          <>
-            <Campo testID="email" rotulo="E-mail" valor={email} onChange={setEmail} erro={erroEmail} onEnviar={enviar} placeholder="voce@exemplo.com" />
-            <Campo
-              testID="senha"
-              rotulo="Senha"
-              valor={senha}
-              onChange={setSenha}
-              erro={erroSenha}
-              dica="De 6 a 64 caracteres"
-              maxLength={64}
-              onEnviar={enviar}
-              senha
-            />
-            {erro ? <Aviso texto={erro} /> : null}
-            <Botao testID="entrar" titulo="Entrar" onPress={enviar} carregando={enviando} />
-          </>
-        )}
       </View>
       <LinksLegais />
     </View>
