@@ -27,8 +27,6 @@ jobs:
   lint-and-test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      FULL: ${{ github.event_name == 'pull_request' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -39,22 +37,6 @@ jobs:
 
       - run: npm ci
 
-      - name: Lint (eslint --max-warnings 0)
-        if: env.FULL == 'true'
-        run: npx eslint . --max-warnings 0
-
-      - name: Typecheck
-        if: env.FULL == 'true'
-        run: npx tsc --noEmit
-
-      - name: Testes (jest com cobertura)
-        if: env.FULL == 'true'
-        run: npm test -- --ci --coverage --bail --passWithNoTests
-
-      - name: Config (expo-doctor)
-        if: env.FULL == 'true'
-        run: npx expo-doctor
-
-      # O build que o Pages faz: se o export quebrar, quebra aqui antes do deploy.
-      - name: Build web (expo export)
-        run: npm run build:web
+      # DEC-286: o mesmo script do pre-push; passo novo entra nele. No push, so o build.
+      - name: Testes (tools/testes-ci.sh)
+        run: sh tools/testes-ci.sh ${{ github.event_name != 'pull_request' && '--so-build' || '' }}
