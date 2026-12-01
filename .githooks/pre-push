@@ -1,10 +1,18 @@
 #!/usr/bin/env sh
 #
 # Pre-push do painel (molde do vupth-partner): bloqueia o push se algo estiver quebrado.
-# Gate, na ordem: lint -> typecheck -> jest com cobertura -> config (expo-doctor).
+# Push para a main e recusado (DEC-284). Gate, na ordem: lint -> typecheck -> jest com cobertura -> config (expo-doctor).
 # Bypass de emergencia: git push --no-verify
 #
 set -e
+# DEC-284: a main so recebe por PR. O git entrega pela entrada padrao uma linha por ref
+# (<ref local> <sha local> <ref remota> <sha remoto>); recusa antes de rodar os testes.
+while read -r _ _ destino _ || [ -n "$destino" ]; do
+  if [ "$destino" = "refs/heads/main" ]; then
+    echo "[pre-push] recusado: a main só recebe por PR do André" >&2
+    exit 1
+  fi
+done
 # Node >= 20.19.4 (o do sistema pode ser o 18): a versao mais nova do nvm vai na frente do PATH.
 if [ -d "${NVM_DIR:-$HOME/.nvm}/versions/node" ]; then
   ULTIMO=$(ls -1 "${NVM_DIR:-$HOME/.nvm}/versions/node" | sort -V | tail -1)
