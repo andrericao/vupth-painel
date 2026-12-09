@@ -182,6 +182,9 @@ function consulta(params: Record<string, string | number | undefined>): string {
 }
 
 export const lerOverview = () => api<Overview>("/admin/overview");
+/** O overview de um período, comparado com o período anterior do mesmo tamanho. */
+export const lerOverviewDoPeriodo = (from?: string, to?: string) =>
+  api<Overview>(`/admin/overview${consulta({ from, to, compare: "previous_period" })}`);
 export const lerSerie = (metric: "cuts" | "signups" | "revenue", granularity: "hour" | "day") =>
   api<Serie>(`/admin/series${consulta({ metric, granularity })}`);
 export const lerFinanceiro = (from?: string, to?: string) =>
@@ -360,6 +363,7 @@ export function variacao(agora: number, antes: number): string {
 /** As telas do menu e a permissão que cada uma pede (Hoje = OVERVIEW etc.). */
 export const PERMISSAO_DA_ROTA: Record<string, string> = {
   "/": "OVERVIEW",
+  "/indicadores": "FINANCE",
   "/usuarios": "USERS",
   "/estabelecimentos": "ESTABLISHMENTS",
   "/campanhas": "CAMPAIGNS",
