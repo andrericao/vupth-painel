@@ -8,6 +8,7 @@ jest.mock("../../lib/admin", () => ({
   ...jest.requireActual("../../lib/admin"),
   lerOverviewDoPeriodo: jest.fn(),
   lerFinanceiro: jest.fn(),
+  lerIndicadores: jest.fn(),
 }));
 const m = A as jest.Mocked<typeof A>;
 
@@ -51,6 +52,22 @@ const financeiro = (bruto: number, app: number, n: number) => ({
 beforeEach(() => {
   jest.clearAllMocks();
   m.lerOverviewDoPeriodo.mockResolvedValue(overview);
+  m.lerIndicadores.mockResolvedValue({
+    ...janela,
+    finished: 8,
+    client_return: [
+      { weeks: 4, eligible: 10, returned: 4, percent: 40 },
+      { weeks: 12, eligible: 0, returned: 0, percent: null },
+    ],
+    no_shows: 2,
+    no_show_percent: 20,
+    chair_occupancy_percent: 62.5,
+    service_hours: 6,
+    revenue: 300,
+    revenue_per_service_hour: 50,
+    wait_avg_minutes: 12.5,
+    wait_median_minutes: null,
+  });
   m.lerFinanceiro.mockImplementation((from) => Promise.resolve(from === antes.from ? financeiro(200, 8, 5) : financeiro(400, 20, 8)));
 });
 
@@ -73,6 +90,15 @@ describe("Indicadores", () => {
     fireEvent.press(screen.getByText("7 dias"));
     await screen.findByTestId("numero-Take rate");
     expect(m.lerOverviewDoPeriodo).toHaveBeenLastCalledWith("2026-12-01T00:00:00-03:00", "2026-12-08T00:00:00-03:00");
+  });
+
+  it("mostra retorno, faltas, ocupação e espera, com traço quando não há base", async () => {
+    render(<Indicadores hoje="2026-12-07" />);
+    expect(within(await screen.findByTestId("numero-Voltou em 4 semanas")).getByText("40,0%")).toBeTruthy();
+    expect(within(screen.getByTestId("numero-Voltou em 12 semanas")).getByText("—")).toBeTruthy();
+    expect(within(screen.getByTestId("numero-Ocupação da cadeira")).getByText("62,5%")).toBeTruthy();
+    expect(within(screen.getByTestId("numero-Espera média")).getByText("12,5 min")).toBeTruthy();
+    expect(within(screen.getByTestId("numero-Espera mediana")).getByText("—")).toBeTruthy();
   });
 
   it("sem movimento mostra traço, sem dividir por zero nem inventar diferença", () => {

@@ -1,5 +1,5 @@
 import { formatarReais, umaCasa } from "./format";
-import { variacao, type Financeiro, type Overview } from "./admin";
+import { variacao, type Financeiro, type IndicadoresDoServidor, type Overview } from "./admin";
 
 /**
  * Os indicadores que marketplaces de serviço acompanham (volume, receita, take rate, ticket médio, conversão, perdas),
@@ -67,6 +67,38 @@ export function indicadores(atual: Retrato, anterior: Retrato): Grupo[] {
         um("A receber", "percentual", (r) => razao(r.finance.money.pending_amount + r.finance.money.awaiting_amount, r.finance.money.gross_revenue), "Parte do volume ainda pendente ou aguardando confirmação."),
         um("Multas geradas", "reais", (r) => r.finance.money.penalties_generated, "Multas criadas no período."),
         um("Multas recuperadas", "percentual", (r) => razao(r.finance.money.penalties_charged, r.finance.money.penalties_generated), "Das multas criadas no período, o valor que já entrou num corte."),
+      ],
+    },
+  ];
+}
+
+const ouTraco = (v: number | null, texto: (n: number) => string) => (v === null ? "—" : texto(v));
+const porcento = (v: number | null) => ouTraco(v, (n) => `${umaCasa(n)}%`);
+const minutos = (v: number | null) => ouTraco(v, (n) => `${umaCasa(n)} min`);
+
+/** Retorno, faltas, cadeira e espera: o Backend calcula (GET /admin/indicators), sem comparação com o período anterior. */
+export function indicadoresDeAtendimento(d: IndicadoresDoServidor): Grupo[] {
+  return [
+    {
+      titulo: "Retorno do cliente",
+      itens: d.client_return.map((r) => ({
+        rotulo: `Voltou em ${r.weeks} semanas`,
+        valor: porcento(r.percent),
+        dica: `${r.returned} de ${r.eligible} clientes voltaram até ${r.weeks} semanas depois do primeiro corte no período. Só entra quem já completou a janela.`,
+      })),
+    },
+    {
+      titulo: "Atendimento",
+      itens: [
+        { rotulo: "Faltas (no-show)", valor: porcento(d.no_show_percent), dica: `${d.no_shows} faltas do cliente, sobre faltas mais concluídos.` },
+        { rotulo: "Ocupação da cadeira", valor: porcento(d.chair_occupancy_percent), dica: "Por profissional e dia: minutos de serviço sobre o tempo entre o primeiro início e o último fim." },
+        {
+          rotulo: "Receita por hora de serviço",
+          valor: ouTraco(d.revenue_per_service_hour, formatarReais),
+          dica: `O que os clientes pagaram (${formatarReais(d.revenue)}) sobre as horas de serviço (${umaCasa(d.service_hours)} h).`,
+        },
+        { rotulo: "Espera média", valor: minutos(d.wait_avg_minutes), dica: "Sem hora marcada: da entrada na fila ao início. Com hora marcada: do horário pedido ao início." },
+        { rotulo: "Espera mediana", valor: minutos(d.wait_median_minutes), dica: "Metade esperou menos que isso, metade mais." },
       ],
     },
   ];
