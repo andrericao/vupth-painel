@@ -352,6 +352,24 @@ export const estornarPagamento = (id: string, reason: string) =>
 export const listarAuditoria = (page: number) =>
   api<Pagina<AuditoriaLinha>>(`/admin/audit${consulta({ page, size: TAMANHO_PAGINA })}`);
 
+/** GET /admin/indicators (OVERVIEW): percentuais de 0 a 100 com uma casa; nulo quando não há base. */
+export type IndicadoresDoServidor = {
+  from: string;
+  to: string;
+  finished: number;
+  client_return: { weeks: number; eligible: number; returned: number; percent: number | null }[];
+  no_shows: number;
+  no_show_percent: number | null;
+  chair_occupancy_percent: number | null;
+  service_hours: number;
+  revenue: number;
+  revenue_per_service_hour: number | null;
+  wait_avg_minutes: number | null;
+  wait_median_minutes: number | null;
+};
+export const lerIndicadores = (from?: string, to?: string) =>
+  api<IndicadoresDoServidor>(`/admin/indicators${consulta({ from, to })}`);
+
 /** Diferença contra o período de comparação: "+3", "−2" ou "igual". */
 export function variacao(agora: number, antes: number): string {
   const d = Math.round((agora - antes) * 100) / 100;
