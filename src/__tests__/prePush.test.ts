@@ -39,7 +39,7 @@ describe("pre-push", () => {
       const r = empurrar(...destinos);
       expect(r.status).toBe(1);
       expect(r.stderr).toContain("a main só recebe por PR do André");
-      expect(r.stdout).not.toContain("1/4");
+      expect(r.stdout).not.toContain("[testes]");
     },
   );
 

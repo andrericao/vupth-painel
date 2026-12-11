@@ -4,6 +4,6 @@ O painel de operação do Andre (equipe Painel, prefixo ADM). Expo web + NativeW
 
 - `npm run web` — abre no navegador (staging; `EXPO_PUBLIC_API_ENV=prod` para a produção)
 - `npm run build:web` — gera o `dist/` (Cloudflare Pages; `public/_redirects` manda tudo para o index)
-- `npm test`, `npm run lint`, `npm run typecheck` — o pre-push roda os três (cobertura de 98%)
+- `sh tools/testes-ci.sh` — o teste do pre-push e do GitHub (DEC-286): lint, typecheck, jest (piso de 80%), expo-doctor e build web, em UTC
 
 Regras e fila: `../vupth-docs` (aba Painel).
