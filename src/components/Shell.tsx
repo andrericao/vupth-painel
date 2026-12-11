@@ -3,6 +3,7 @@ import { Image, Pressable, ScrollView, Text, useWindowDimensions, View } from "r
 import {
   Bell,
   Calculator,
+  ChartColumn,
   CircleDollarSign,
   FlaskConical,
   Gavel,
@@ -41,6 +42,7 @@ export type ItemMenu = { rota: string; nome: string; Icone: LucideIcon };
 // A ordem do menu é a da proposta do ADM-1 (painel.html → Solicitadas).
 export const MENU: ItemMenu[] = [
   { rota: "/", nome: "Hoje", Icone: House },
+  { rota: "/indicadores", nome: "Indicadores", Icone: ChartColumn },
   { rota: "/usuarios", nome: "Usuários", Icone: Users },
   { rota: "/estabelecimentos", nome: "Estabelecimentos", Icone: Store },
   { rota: "/testes", nome: "Testes", Icone: FlaskConical },
