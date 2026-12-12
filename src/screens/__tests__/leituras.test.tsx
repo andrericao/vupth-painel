@@ -73,6 +73,7 @@ const pagina = <T,>(items: T[], total = items.length) => ({ items, page: 0, size
 
 beforeEach(() => {
   jest.clearAllMocks();
+  m.lerConexaoAsaas.mockResolvedValue({ connected: true, mode: "sandbox", configured: true });
   (L.buscarLucro as jest.Mock).mockResolvedValue({
     period: janela,
     group_by: "day",

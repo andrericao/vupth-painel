@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 
 import { AvisoDeTaxas } from "../../components/AvisoDeTaxas";
 import { ApiError } from "../../lib/api";
+import * as A from "../../lib/admin";
 import * as R from "../../lib/recursos";
 import { Recursos } from "../Recursos";
 
@@ -11,7 +12,12 @@ jest.mock("../../lib/recursos", () => ({
   salvarRecurso: jest.fn(),
   lerHistoricoDoRecurso: jest.fn(),
 }));
+jest.mock("../../lib/admin", () => ({
+  ...jest.requireActual("../../lib/admin"),
+  lerConexaoAsaas: jest.fn(),
+}));
 const m = R as jest.Mocked<typeof R>;
+const m2 = A as jest.Mocked<typeof A>;
 
 const split: R.Recurso = { key: "asaas_split", description: "Split", enabled: false, percent: 0, profiles: [], regions: [], accounts: [] };
 const taxa: R.Recurso = {
@@ -173,24 +179,25 @@ describe("Recursos", () => {
 });
 
 describe("Aviso de taxas", () => {
-  const texto = "Taxas não cobradas: a chave profissional_paga_taxa está desligada.";
+  const texto = "Taxas não cobradas: o Asaas está desligado.";
 
-  it("avisa com a chave desligada", async () => {
+  it("avisa com o Asaas desligado", async () => {
+    m2.lerConexaoAsaas.mockResolvedValue({ connected: false, mode: "sandbox", configured: true });
     render(<AvisoDeTaxas />);
     await screen.findByText(texto);
   });
 
-  it("não avisa com a chave ligada", async () => {
-    m.listarRecursos.mockResolvedValue([{ ...taxa, enabled: true }]);
+  it("não avisa com o Asaas ligado", async () => {
+    m2.lerConexaoAsaas.mockResolvedValue({ connected: true, mode: "sandbox", configured: true });
     render(<AvisoDeTaxas />);
-    await waitFor(() => expect(m.listarRecursos).toHaveBeenCalled());
+    await waitFor(() => expect(m2.lerConexaoAsaas).toHaveBeenCalled());
     expect(screen.queryByText(texto)).toBeNull();
   });
 
   it("convidado leva 403 e não vê aviso", async () => {
-    m.listarRecursos.mockRejectedValue(new ApiError(403, "ADMIN_PERMISSION_DENIED", "x"));
+    m2.lerConexaoAsaas.mockRejectedValue(new ApiError(403, "ADMIN_PERMISSION_DENIED", "x"));
     render(<AvisoDeTaxas />);
-    await waitFor(() => expect(m.listarRecursos).toHaveBeenCalled());
+    await waitFor(() => expect(m2.lerConexaoAsaas).toHaveBeenCalled());
     expect(screen.queryByText(texto)).toBeNull();
   });
 });

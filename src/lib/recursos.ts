@@ -8,9 +8,6 @@ export type Regra = { enabled: boolean; percent: number; profiles: Perfil[]; reg
 export type Recurso = Regra & { key: string; description?: string; depends_on?: string; article_path?: string; updated_at?: string };
 export type MudancaDeRecurso = { changed_by: string; changed_at: string; reason: string; second_factor: boolean; previous: Regra; current: Regra };
 
-/** Com ela desligada, o profissional não paga as taxas; Dívidas e Saldo avisam. */
-export const CHAVE_DAS_TAXAS = "profissional_paga_taxa";
-
 export const listarRecursos = () => api<Recurso[]>("/admin/app-features");
 export const lerHistoricoDoRecurso = (key: string) => api<MudancaDeRecurso[]>(`/admin/app-features/${key}/history`);
 /** PUT troca a regra inteira; todo pedido leva o motivo e o código do segundo fator. */
