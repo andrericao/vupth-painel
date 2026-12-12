@@ -352,6 +352,19 @@ export const estornarPagamento = (id: string, reason: string) =>
 export const listarAuditoria = (page: number) =>
   api<Pagina<AuditoriaLinha>>(`/admin/audit${consulta({ page, size: TAMANHO_PAGINA })}`);
 
+/** GET /admin/start-without-code (DEC-303): quem inicia atendimento sem o código do cliente, do maior para o menor. */
+export type InicioSemCodigo = {
+  professional_id: string;
+  professional_name: string;
+  establishment_name: string;
+  started: number;
+  without_code: number;
+  contested: number;
+  without_code_percent: number;
+};
+export const listarIniciosSemCodigo = (p: Periodo) =>
+  api<{ from: string; to: string; items: InicioSemCodigo[] }>(`/admin/start-without-code${consulta(p)}`);
+
 /** GET /admin/indicators (OVERVIEW): percentuais de 0 a 100 com uma casa; nulo quando não há base. */
 export type IndicadoresDoServidor = {
   from: string;
@@ -404,6 +417,7 @@ export const PERMISSAO_DA_ROTA: Record<string, string> = {
   "/auditoria": "AUDIT",
   "/acessos": "ADMIN_USERS",
   "/recursos": PERMISSAO_DO_DONO,
+  "/inicios-sem-codigo": PERMISSAO_DO_DONO,
 };
 
 export function podeVer(rota: string, permissoes?: string[]): boolean {
