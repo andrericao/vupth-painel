@@ -1,0 +1,7 @@
+{
+  "name": "decode-uri-component",
+  "version": "0.5.1",
+  "description": "Cópia em CommonJS do decode-uri-component 0.5.1 (MIT): o query-string 7 do expo-router usa require() e o pacote oficial é só ESM.",
+  "license": "MIT",
+  "main": "index.js"
+}
