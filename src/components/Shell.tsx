@@ -34,11 +34,12 @@ import {
 } from "lucide-react-native";
 
 import { podeVer } from "../lib/admin";
+import { ehProducao } from "../lib/config";
 import { escolherTema, proximaEscolha, useEscolha, type Escolha } from "../escolhaDeTema";
 import { useCor } from "../useCor";
 import { LinksLegais } from "./LinksLegais";
 
-export type ItemMenu = { rota: string; nome: string; Icone: LucideIcon };
+export type ItemMenu = { rota: string; nome: string; Icone: LucideIcon; soForaDaProducao?: boolean };
 
 // A ordem do menu é a da proposta do ADM-1 (painel.html → Solicitadas).
 export const MENU: ItemMenu[] = [
@@ -47,6 +48,7 @@ export const MENU: ItemMenu[] = [
   { rota: "/usuarios", nome: "Usuários", Icone: Users },
   { rota: "/estabelecimentos", nome: "Estabelecimentos", Icone: Store },
   { rota: "/testes", nome: "Testes", Icone: FlaskConical },
+  { rota: "/conta-de-teste", nome: "Conta de teste", Icone: FlaskConical, soForaDaProducao: true },
   { rota: "/campanhas", nome: "Campanhas", Icone: Megaphone },
   { rota: "/calculadora", nome: "Calculadora", Icone: Calculator },
   { rota: "/dinheiro", nome: "Dinheiro", Icone: CircleDollarSign },
@@ -109,7 +111,7 @@ type Props = { atual: string; nome: string; permissoes?: string[]; onIr: (rota: 
 
 /** Menu lateral floresta (o mockup-painel); no celular, o menu vira barra de baixo. */
 export function Shell({ atual, nome, permissoes, onIr, onSair, children }: Props) {
-  const menu = MENU.filter((m) => podeVer(m.rota, permissoes));
+  const menu = MENU.filter((m) => podeVer(m.rota, permissoes) && !(m.soForaDaProducao && ehProducao()));
   const { width } = useWindowDimensions();
   const cor = useCor();
   const escolha = useEscolha();
