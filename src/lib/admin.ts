@@ -281,7 +281,7 @@ export const resolverMultaContestada = (id: string, decision: DecisaoDeMulta) =>
     method: "POST",
     body: { decision },
   });
-/** GET /admin/referrals/payouts (FINANCE): o que está aberto, por campanha e pessoa, com a chave Pix para pagar. */
+/** GET /admin/referrals/payouts (FINANCE): o que está aberto da semana fechada, por campanha e pessoa, com a chave Pix para pagar. */
 export type APagar = {
   campaign_id: string;
   campaign_name: string;
@@ -310,7 +310,9 @@ export type PagamentoFeito = {
 /** to_pay é o aberto agora, sem período; paid é pagamentos menos estornos do período. */
 export type ResumoDePagamento = { professional_id: string; professional_name?: string; to_pay: number; paid: number; last_paid_at?: string };
 export type Periodo = { from?: string; to?: string };
-export const listarAPagar = () => api<APagar[]>("/admin/referrals/payouts");
+/** DEC-404: só o ganho até domingo 23:59 (Brasília). A lista e os dois "pago" levam o mesmo corte, para marcar o valor mostrado. */
+const SEMANA_FECHADA = "?closed_week=true";
+export const listarAPagar = () => api<APagar[]>(`/admin/referrals/payouts${SEMANA_FECHADA}`);
 export const listarPagamentosFeitos = (p: Periodo) => api<PagamentoFeito[]>(`/admin/referrals/payments${consulta(p)}`);
 export const resumirPagamentos = (p: Periodo) => api<ResumoDePagamento[]>(`/admin/referrals/payments/summary${consulta(p)}`);
 /** GET /admin/referrals/credits (FINANCE): prêmio a prêmio, do mais novo ao mais antigo, até LIMITE_DE_PREMIOS linhas, sem paginação. */
@@ -342,10 +344,10 @@ type Pago = { paid_credits: number; paid_at: string };
 const corpoDaNota = (note: string) => (note.trim() ? { note: note.trim() } : {});
 /** Paga tudo de uma campanha da pessoa, pelo valor exato; a data é a do momento em que marca. */
 export const marcarCampanhaPaga = (campanha: string, pessoa: string, note: string) =>
-  api<Pago>(`/admin/referrals/payouts/${campanha}/${pessoa}/paid`, { method: "POST", body: corpoDaNota(note) });
+  api<Pago>(`/admin/referrals/payouts/${campanha}/${pessoa}/paid${SEMANA_FECHADA}`, { method: "POST", body: corpoDaNota(note) });
 /** Paga tudo da pessoa: o Backend grava uma linha por campanha, com a mesma nota. */
 export const marcarPessoaPaga = (pessoa: string, note: string) =>
-  api<Pago>(`/admin/referrals/payouts/${pessoa}/paid`, { method: "POST", body: corpoDaNota(note) });
+  api<Pago>(`/admin/referrals/payouts/${pessoa}/paid${SEMANA_FECHADA}`, { method: "POST", body: corpoDaNota(note) });
 /** Estorno de uma linha: os prêmios voltam ao a pagar. 409 PAYMENT_ALREADY_REVERSED, 404 PAYMENT_NOT_FOUND. */
 export const estornarPagamento = (id: string, reason: string) =>
   api<PagamentoFeito>(`/admin/referrals/payments/${id}/reverse`, { method: "POST", body: { reason: reason.trim() } });
