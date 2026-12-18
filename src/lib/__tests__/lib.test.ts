@@ -9,7 +9,7 @@ import {
   sair,
   verificarCodigo,
 } from "../auth";
-import { apiBaseUrl, API_URLS, SESSAO_MS } from "../config";
+import { apiBaseUrl, API_URLS, ehProducao, SESSAO_MS } from "../config";
 import { dataCurta, dataHora, formatarReais, hojeSP, maisNovoPrimeiro } from "../format";
 import { lerSessao, liberarSessao, limparSessao, salvarSessao, trocarToken } from "../session";
 
@@ -31,6 +31,8 @@ beforeEach(() => {
 describe("config", () => {
   it("staging é o padrão, e um nome que não existe também cai nele", () => {
     expect(apiBaseUrl(undefined)).toBe(API_URLS.staging);
+    expect(ehProducao("prod")).toBe(true);
+    expect(ehProducao(undefined)).toBe(false);
     expect(apiBaseUrl("xyz")).toBe(API_URLS.staging);
     expect(apiBaseUrl("prod")).toBe(API_URLS.prod);
     expect(apiBaseUrl()).toBe(API_URLS.staging);

@@ -13,6 +13,11 @@ export function apiBaseUrl(env: string | undefined = process.env.EXPO_PUBLIC_API
   return API_URLS[env ?? ""] ?? API_URLS.staging;
 }
 
+/** Produção (api.vupth.com): a rota de conta de teste não existe lá, então o botão só aparece fora dela. */
+export function ehProducao(env: string | undefined = process.env.EXPO_PUBLIC_API_ENV): boolean {
+  return env === "prod";
+}
+
 /** Sessão do admin: 15 minutos (proposta do ADM-1, BAK painel-de-monitoramento). */
 export const SESSAO_MS = 15 * 60 * 1000;
 

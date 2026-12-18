@@ -201,6 +201,16 @@ export const iniciarTeste = (name: string, establishment_ids: string[]) =>
 export const tirarDoTeste = (testeId: string, lojaId: string) =>
   api<Teste>(`/admin/test-runs/${testeId}/establishments/${lojaId}`, { method: "DELETE" });
 export const finalizarTeste = (testeId: string) => api<Teste>(`/admin/test-runs/${testeId}/end`, { method: "POST" });
+/** POST /admin/test-accounts (FINANCE, só fora da produção): cria a conta de profissional de teste do Saldo; apertar de novo apaga a anterior. */
+export type ContaDeTeste = {
+  email: string;
+  professional_id: string;
+  establishment_id: string;
+  expected: Record<string, unknown>;
+  price_changes: unknown[];
+};
+export const criarContaDeTeste = (password: string) =>
+  api<ContaDeTeste>("/admin/test-accounts", { method: "POST", body: { password } });
 export const lerDividaReal = () => api<{ real: boolean }>("/admin/settings/debt");
 export const mudarDividaReal = (real: boolean) => api<{ real: boolean }>("/admin/settings/debt", { method: "PUT", body: { real } });
 export const listarDividas = () => api<DividaLinha[]>("/admin/debts");
@@ -428,6 +438,7 @@ export const PERMISSAO_DA_ROTA: Record<string, string> = {
   "/calculadora": "CAMPAIGNS",
   "/testes": "ESTABLISHMENTS",
   "/investigar": "FINANCE",
+  "/conta-de-teste": "FINANCE",
   "/dinheiro": "FINANCE",
   "/dividas": "FINANCE",
   "/premios": "FINANCE",
