@@ -367,6 +367,31 @@ export type InicioSemCodigo = {
 export const listarIniciosSemCodigo = (p: Periodo) =>
   api<{ from: string; to: string; items: InicioSemCodigo[] }>(`/admin/start-without-code${consulta(p)}`);
 
+/** GET /admin/investigate (DEC-416): ocorrências estranhas de pagamento, só leitura; POST /resolve marca como resolvida (não reabre). */
+export type TipoInvestigar = "SPLIT_CANCELED" | "SPLIT_BLOCKED" | "CHARGE_WITHOUT_SPLIT" | "PAID_TWICE" | "CHARGEBACK";
+export type StatusInvestigar = "OPEN" | "RESOLVED";
+export type OcorrenciaInvestigar = {
+  type: TipoInvestigar;
+  date: string;
+  reason: string;
+  amount: number;
+  professional_amount: number | null;
+  professional_id: string | null;
+  professional_name: string | null;
+  attendance_id: string | null;
+  payment_id: string;
+  status: StatusInvestigar;
+  resolved_at: string | null;
+  resolved_by: string | null;
+  note: string | null;
+};
+export const listarInvestigar = (p: Periodo & { type?: TipoInvestigar; status?: StatusInvestigar; page: number }) =>
+  api<Pagina<OcorrenciaInvestigar> & { from: string; to: string }>(
+    `/admin/investigate${consulta({ ...p, size: TAMANHO_PAGINA })}`,
+  );
+export const resolverInvestigar = (type: TipoInvestigar, payment_id: string, note?: string) =>
+  api<OcorrenciaInvestigar>("/admin/investigate/resolve", { method: "POST", body: { type, payment_id, note: note?.trim() || undefined } });
+
 /** GET /admin/indicators (OVERVIEW): percentuais de 0 a 100 com uma casa; nulo quando não há base. */
 export type IndicadoresDoServidor = {
   from: string;
@@ -402,6 +427,7 @@ export const PERMISSAO_DA_ROTA: Record<string, string> = {
   "/campanhas": "CAMPAIGNS",
   "/calculadora": "CAMPAIGNS",
   "/testes": "ESTABLISHMENTS",
+  "/investigar": "FINANCE",
   "/dinheiro": "FINANCE",
   "/dividas": "FINANCE",
   "/premios": "FINANCE",
