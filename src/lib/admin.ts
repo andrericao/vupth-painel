@@ -211,6 +211,21 @@ export type ContaDeTeste = {
 };
 export const criarContaDeTeste = (password: string) =>
   api<ContaDeTeste>("/admin/test-accounts", { method: "POST", body: { password } });
+/** GET /admin/debts/{professionalId} (FINANCE, DEC-420 e 427): total e detalhe, real e simulado separados, sem nome de cliente. Valores positivos. */
+export type ItemDaDivida = {
+  appointment_id: string;
+  attendance_at: string | null;
+  service_names: string[];
+  paid_amount: number;
+  payment_method: string | null;
+  penalty_amount: number;
+  app_amount: number;
+  abated_amount: number;
+  created_at: string;
+};
+export type ParteDaDivida = { total: number; penalty_amount: number; app_amount: number; abated_amount: number; items: ItemDaDivida[] };
+export type DetalheDaDivida = { professional_id: string; real: ParteDaDivida; simulated: ParteDaDivida };
+export const lerDetalheDaDivida = (professionalId: string) => api<DetalheDaDivida>(`/admin/debts/${professionalId}`);
 export const lerDividaReal = () => api<{ real: boolean }>("/admin/settings/debt");
 export const mudarDividaReal = (real: boolean) => api<{ real: boolean }>("/admin/settings/debt", { method: "PUT", body: { real } });
 export const listarDividas = () => api<DividaLinha[]>("/admin/debts");

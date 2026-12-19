@@ -3,6 +3,7 @@ import { Text, View } from "react-native";
 
 import { AvisoDeTaxas } from "../components/AvisoDeTaxas";
 import { Dica, Leitura, Numero, Titulo } from "../components/leitura";
+import { DetalheDaDivida } from "../components/DetalheDaDivida";
 import { Aviso, Botao, Cartao, Estado } from "../components/ui";
 import { listarDividas, lerDividaReal, mudarDividaReal, quitarDivida } from "../lib/admin";
 import { formatarReais } from "../lib/format";
@@ -19,6 +20,7 @@ export function Dividas() {
   const lista = useCarga("dividas", listarDividas);
   const [confirmarFlag, setConfirmarFlag] = useState(false);
   const [confirmarQuitar, setConfirmarQuitar] = useState<string | null>(null);
+  const [aberto, setAberto] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
@@ -105,6 +107,17 @@ export function Dividas() {
                   <Estado tom={d.simulated ? "neutro" : "erro"} texto={d.simulated ? "Simulada" : "Real"} />
                 </View>
                 <Text className="font-mono text-vupth-textPrimary">{formatarReais(d.amount)}</Text>
+                {aberto === `${d.professional_id}-${d.simulated}` ? (
+                  <DetalheDaDivida professionalId={d.professional_id} simulada={d.simulated} />
+                ) : null}
+                <View className="flex-row">
+                  <Botao
+                    testID={`detalhe-${d.professional_id}-${d.simulated ? "simulada" : "real"}`}
+                    titulo={aberto === `${d.professional_id}-${d.simulated}` ? "Esconder detalhe" : "Ver detalhe"}
+                    tipo="secundario"
+                    onPress={() => setAberto(aberto === `${d.professional_id}-${d.simulated}` ? null : `${d.professional_id}-${d.simulated}`)}
+                  />
+                </View>
                 {d.simulated ? null : (
                   <View className="flex-row flex-wrap items-center gap-2">
                     {confirmarQuitar === d.professional_id ? (
