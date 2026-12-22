@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react-native";
 
 import * as A from "../../lib/admin";
+import { ApiError } from "../../lib/api";
 import { indicadores, type Retrato } from "../../lib/indicadores";
 import { Indicadores } from "../Indicadores";
 
@@ -99,6 +100,28 @@ describe("Indicadores", () => {
     expect(within(screen.getByTestId("numero-Ocupação da cadeira")).getByText("62,5%")).toBeTruthy();
     expect(within(screen.getByTestId("numero-Espera média")).getByText("12,5 min")).toBeTruthy();
     expect(within(screen.getByTestId("numero-Espera mediana")).getByText("—")).toBeTruthy();
+  });
+
+  it("sem a permissão de atendimento, os números de receita continuam e o aviso fica só no bloco dele", async () => {
+    m.lerIndicadores.mockRejectedValue(new ApiError(403, "ADMIN_PERMISSION_DENIED", "x"));
+    render(<Indicadores hoje="2026-12-07" />);
+    expect(await screen.findByText("Esta conta não tem a permissão para ver esta tela.")).toBeTruthy();
+    expect(screen.getByTestId("numero-Ticket médio")).toBeTruthy();
+    expect(screen.queryByTestId("numero-Voltou em 4 semanas")).toBeNull();
+  });
+
+  it("a falha da janela anterior derruba só a receita; tentar de novo busca outra vez", async () => {
+    m.lerFinanceiro.mockImplementation((from) =>
+      from === antes.from ? Promise.reject(new Error("Sem rede")) : Promise.resolve(financeiro(400, 20, 8)),
+    );
+    render(<Indicadores hoje="2026-12-07" />);
+    expect(await screen.findByText("Sem rede")).toBeTruthy();
+    expect(await screen.findByTestId("numero-Voltou em 4 semanas")).toBeTruthy();
+    expect(screen.queryByTestId("numero-Ticket médio")).toBeNull();
+    m.lerFinanceiro.mockImplementation((from) => Promise.resolve(from === antes.from ? financeiro(200, 8, 5) : financeiro(400, 20, 8)));
+    fireEvent.press(screen.getByTestId("tentar"));
+    expect(await screen.findByTestId("numero-Ticket médio")).toBeTruthy();
+    expect(m.lerOverviewDoPeriodo).toHaveBeenCalledTimes(2);
   });
 
   it("sem movimento mostra traço, sem dividir por zero nem inventar diferença", () => {
