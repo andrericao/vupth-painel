@@ -57,4 +57,16 @@ describe("LinksLegais (ADM-3 termos-sempre-no-rodape)", () => {
     );
     expect(screen.getByText("Política de privacidade")).toBeTruthy();
   });
+
+  it("no celular, com pouco conteúdo, desce até o fim da janela (mt-auto, pedido de 15/11)", () => {
+    mockLargura = 400;
+    render(
+      <Shell atual="/" nome="André" onIr={jest.fn()} onSair={jest.fn()}>
+        <Text>conteúdo</Text>
+      </Shell>,
+    );
+    const rodape = screen.getByTestId("rodape-celular");
+    expect(within(rodape).getByTestId("links-legais")).toBeTruthy();
+    expect(JSON.stringify([rodape.props.className, rodape.props.style])).toMatch(/mt-auto|marginTop":"auto/);
+  });
 });

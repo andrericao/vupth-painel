@@ -1,45 +1,44 @@
 #!/usr/bin/env sh
 #
 # Pre-push do painel (molde do vupth-partner): bloqueia o push se algo estiver quebrado.
-# Gate, na ordem: lint -> typecheck -> jest com cobertura -> config (expo-doctor).
+# Push para a main e recusado (DEC-284). O gate e' o tools/testes-ci.sh, o mesmo do GitHub (DEC-286).
 # Bypass de emergencia: git push --no-verify
 #
 set -e
+# DEC-284: a main so recebe por PR. O git entrega pela entrada padrao uma linha por ref
+# (<ref local> <sha local> <ref remota> <sha remoto>); recusa antes de rodar os testes.
+while read -r _ _ destino _ || [ -n "$destino" ]; do
+  if [ "$destino" = "refs/heads/main" ]; then
+    echo "[pre-push] recusado: a main só recebe por PR do André" >&2
+    exit 1
+  fi
+done
 # Node >= 20.19.4 (o do sistema pode ser o 18): a versao mais nova do nvm vai na frente do PATH.
 if [ -d "${NVM_DIR:-$HOME/.nvm}/versions/node" ]; then
   ULTIMO=$(ls -1 "${NVM_DIR:-$HOME/.nvm}/versions/node" | sort -V | tail -1)
   [ -n "$ULTIMO" ] && PATH="${NVM_DIR:-$HOME/.nvm}/versions/node/$ULTIMO/bin:$PATH"
 fi
 
-echo "[pre-push] 1/4 lint (eslint --max-warnings 0)"
-npm run --silent lint
-
-echo "[pre-push] 2/4 typecheck (tsc --noEmit)"
-npm run --silent typecheck
-
-echo "[pre-push] 3/4 jest --coverage (piso 80%, DEC-82)"
-# DEC-22: a falha do jest fica em .logs-teste/<data>_jest_FALHA.txt (o hook do vupth-docs acorda a
-# equipe com ela); verde apaga as falhas antigas. O codigo de saida sai por arquivo: o pipe com tee o esconderia.
+# DEC-22: a falha fica em .logs-teste/<data>_testes_FALHA.txt (o hook do vupth-docs acorda a equipe
+# com ela); verde apaga as falhas antigas. O codigo de saida sai por arquivo: o pipe com tee o esconderia.
+TESTES="$(cd "$(dirname "$0")/.." && pwd)/tools/testes-ci.sh"
 LOGS=.logs-teste
 mkdir -p "$LOGS"
 SAIDA=$(mktemp)
 CODIGO=$(mktemp)
-# DEC-33: o jest e' pesado — espera a vez na trava da maquina (um pesado por vez).
+# DEC-33: os testes sao pesados — esperam a vez na trava da maquina (um pesado por vez).
 if [ -z "$VUPTH_TRAVA" ]; then TRAVA="flock /tmp/vupth-maestro.lock"; else TRAVA=""; fi
-# Com set -e, o jest que falha encerraria o bloco antes de gravar o codigo: o "|| RC_=$?" o segura.
-{ RC_=0; $TRAVA npm test -- --ci --coverage --silent 2>&1 || RC_=$?; echo "$RC_" > "$CODIGO"; } | tee "$SAIDA"
+# Com set -e, a falha encerraria o bloco antes de gravar o codigo: o "|| RC_=$?" a segura.
+{ RC_=0; $TRAVA sh "$TESTES" 2>&1 || RC_=$?; echo "$RC_" > "$CODIGO"; } | tee "$SAIDA"
 RC=$(cat "$CODIGO")
 RC=${RC:-1}
 rm -f "$CODIGO"
 if [ "$RC" != "0" ]; then
-  LOG="$LOGS/$(date +%Y-%m-%d_%H%M%S)_jest_FALHA.txt"
+  LOG="$LOGS/$(date +%Y-%m-%d_%H%M%S)_testes_FALHA.txt"
   mv "$SAIDA" "$LOG"
-  echo "[pre-push] jest falhou - log em $LOG"
+  echo "[pre-push] testes falharam - log em $LOG"
   exit "$RC"
 fi
-rm -f "$SAIDA" "$LOGS"/*_jest_FALHA.txt
-
-echo "[pre-push] 4/4 config (expo-doctor)"
-npx expo-doctor
+rm -f "$SAIDA" "$LOGS"/*_FALHA.txt
 
 echo "[pre-push] OK - tudo verde, push liberado"

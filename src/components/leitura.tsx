@@ -102,11 +102,14 @@ export function Numero({
   rotulo,
   valor,
   variacao,
+  contra = "semana passada",
   dica,
 }: {
   rotulo: string;
   valor: string;
   variacao?: string;
+  /** Com o que a variação compara. */
+  contra?: string;
   dica?: string;
 }) {
   return (
@@ -119,7 +122,7 @@ export function Numero({
         {dica ? <Dica rotulo={rotulo} texto={dica} /> : null}
       </View>
       <Text className="text-3xl font-mono text-vupth-textPrimary">{valor}</Text>
-      {variacao ? <Text className="text-xs text-vupth-textSecondary">{variacao} vs. semana passada</Text> : null}
+      {variacao ? <Text className="text-xs text-vupth-textSecondary">{variacao} vs. {contra}</Text> : null}
     </View>
   );
 }

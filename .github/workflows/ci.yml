@@ -8,8 +8,7 @@ on:
       - "**.md"
       - ".gitignore"
       - "LICENSE"
-  # O PR da dev para a main nao roda de novo: o commit e' o mesmo do push na dev, e o check
-  # do push vale para o PR (DEC-206, uma rodada por commit). PRs de outras branches (dependabot) rodam.
+  # DEC-276 (um item, um PR): a checagem completa roda no PR, para a dev e para a main.
   pull_request:
     branches: [dev, main]
 
@@ -21,16 +20,13 @@ concurrency:
 # O deploy do site (Cloudflare Pages: dev na previa, main em producao) e' feito pela integracao
 # Git do proprio Pages, que so publica depois deste CI verde se a branch estiver protegida por ele.
 #
-# DEC-206 (repositorio privado, minutos contam): o push na dev ja passou pelo pre-push no PC
-# (lint, tsc, jest com cobertura e expo-doctor), entao ali o CI so faz o que so ele faz: o build web.
-# A checagem completa roda na main e nos PRs (dependabot e afins, que nao passam pelo pre-push).
+# DEC-276 + DEC-206 (repositorio privado, minutos contam): o teste e' no PR (lint, tsc, jest com
+# cobertura, expo-doctor e o build). O push na dev e na main vem do merge de um PR ja verde, entao
+# ali o CI so faz o que o PR nao faz: o build web que antecede o deploy.
 jobs:
   lint-and-test:
-    if: github.event_name != 'pull_request' || github.head_ref != 'dev'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      FULL: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/main' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -41,22 +37,6 @@ jobs:
 
       - run: npm ci
 
-      - name: Lint (eslint --max-warnings 0)
-        if: env.FULL == 'true'
-        run: npx eslint . --max-warnings 0
-
-      - name: Typecheck
-        if: env.FULL == 'true'
-        run: npx tsc --noEmit
-
-      - name: Testes (jest com cobertura)
-        if: env.FULL == 'true'
-        run: npm test -- --ci --coverage --bail --passWithNoTests
-
-      - name: Config (expo-doctor)
-        if: env.FULL == 'true'
-        run: npx expo-doctor
-
-      # O build que o Pages faz: se o export quebrar, quebra aqui antes do deploy.
-      - name: Build web (expo export)
-        run: npm run build:web
+      # DEC-286: o mesmo script do pre-push; passo novo entra nele. No push, so o build.
+      - name: Testes (tools/testes-ci.sh)
+        run: sh tools/testes-ci.sh ${{ github.event_name != 'pull_request' && '--so-build' || '' }}

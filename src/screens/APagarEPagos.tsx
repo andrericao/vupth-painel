@@ -19,7 +19,7 @@ import { dataHora, formatarReais } from "../lib/format";
 import { mensagemDe, useCarga } from "../lib/useCarga";
 
 export const DICA_MARCAR =
-  "Faça o Pix no banco e só então marque. O valor é sempre o total em aberto, sem pagamento parcial, e a data é a do momento em que você marca.";
+  "Faça o Pix no banco e só então marque. O valor é sempre o total da semana fechada, sem pagamento parcial, e a data é a do momento em que você marca.";
 
 function mensagemDoPagamento(e: unknown): string {
   if (e instanceof ApiError && e.code === "REFERRAL_NOTHING_TO_PAY") return "Não há mais nada em aberto para esta pessoa.";
@@ -282,7 +282,7 @@ export function APagarEPagos() {
   const [aba, setAba] = useState<"a-pagar" | "pagos">("a-pagar");
   return (
     <View className="gap-5">
-      <Titulo titulo="A pagar" resumo="Prêmios e créditos de campanha já liberados: quanto falta pagar a cada profissional e o que já foi pago." />
+      <Titulo titulo="A pagar" resumo="Prêmios e créditos já liberados, ganhos até o último domingo. O ganho desta semana fica para a próxima quarta." />
       <Pilulas
         testID="aba"
         valor={aba}

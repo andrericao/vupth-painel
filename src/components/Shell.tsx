@@ -3,6 +3,7 @@ import { Image, Pressable, ScrollView, Text, useWindowDimensions, View } from "r
 import {
   Bell,
   Calculator,
+  ChartColumn,
   CircleDollarSign,
   FlaskConical,
   Gavel,
@@ -13,6 +14,7 @@ import {
   Landmark,
   Wallet,
   House,
+  KeyRound,
   LogOut,
   Megaphone,
   MessageSquare,
@@ -23,6 +25,7 @@ import {
   PanelLeftOpen,
   ScrollText,
   ShieldCheck,
+  Search,
   Settings,
   Store,
   Sun,
@@ -32,21 +35,25 @@ import {
 } from "lucide-react-native";
 
 import { podeVer } from "../lib/admin";
+import { ehProducao } from "../lib/config";
 import { escolherTema, proximaEscolha, useEscolha, type Escolha } from "../escolhaDeTema";
 import { useCor } from "../useCor";
 import { LinksLegais } from "./LinksLegais";
 
-export type ItemMenu = { rota: string; nome: string; Icone: LucideIcon };
+export type ItemMenu = { rota: string; nome: string; Icone: LucideIcon; soForaDaProducao?: boolean };
 
 // A ordem do menu é a da proposta do ADM-1 (painel.html → Solicitadas).
 export const MENU: ItemMenu[] = [
   { rota: "/", nome: "Hoje", Icone: House },
+  { rota: "/indicadores", nome: "Indicadores", Icone: ChartColumn },
   { rota: "/usuarios", nome: "Usuários", Icone: Users },
   { rota: "/estabelecimentos", nome: "Estabelecimentos", Icone: Store },
   { rota: "/testes", nome: "Testes", Icone: FlaskConical },
+  { rota: "/conta-de-teste", nome: "Conta de teste", Icone: FlaskConical, soForaDaProducao: true },
   { rota: "/campanhas", nome: "Campanhas", Icone: Megaphone },
   { rota: "/calculadora", nome: "Calculadora", Icone: Calculator },
   { rota: "/dinheiro", nome: "Dinheiro", Icone: CircleDollarSign },
+  { rota: "/investigar", nome: "Investigar", Icone: Search },
   { rota: "/dividas", nome: "Dívidas", Icone: HandCoins },
   { rota: "/contas", nome: "Contas", Icone: Banknote },
   { rota: "/saldo", nome: "Saldo do app", Icone: Wallet },
@@ -57,6 +64,7 @@ export const MENU: ItemMenu[] = [
   { rota: "/multas-a-confirmar", nome: "Multas a confirmar", Icone: BadgeCheck },
   { rota: "/multas-contestadas", nome: "Multas contestadas", Icone: Gavel },
   { rota: "/pagamentos-contestados", nome: "Pagamentos contestados", Icone: BadgeCheck },
+  { rota: "/inicios-sem-codigo", nome: "Inícios sem código", Icone: KeyRound },
   { rota: "/suporte", nome: "Suporte", Icone: MessageSquare },
   { rota: "/alertas", nome: "Alertas", Icone: Bell },
   { rota: "/auditoria", nome: "Auditoria", Icone: ScrollText },
@@ -105,7 +113,7 @@ type Props = { atual: string; nome: string; permissoes?: string[]; onIr: (rota: 
 
 /** Menu lateral floresta (o mockup-painel); no celular, o menu vira barra de baixo. */
 export function Shell({ atual, nome, permissoes, onIr, onSair, children }: Props) {
-  const menu = MENU.filter((m) => podeVer(m.rota, permissoes));
+  const menu = MENU.filter((m) => podeVer(m.rota, permissoes) && !(m.soForaDaProducao && ehProducao()));
   const { width } = useWindowDimensions();
   const cor = useCor();
   const escolha = useEscolha();
@@ -133,9 +141,12 @@ export function Shell({ atual, nome, permissoes, onIr, onSair, children }: Props
             <LogOut color={cor.textPrimary} size={20} />
           </Pressable>
         </View>
-        <ScrollView className="min-h-0 flex-1" contentContainerClassName="gap-4 p-4">
+        <ScrollView className="min-h-0 flex-1" contentContainerClassName="grow gap-4 p-4">
           {children}
-          <LinksLegais />
+          {/* mt-auto: com pouco conteúdo, os Termos descem até o fim da janela, não ficam no meio. */}
+          <View testID="rodape-celular" className="mt-auto">
+            <LinksLegais />
+          </View>
         </ScrollView>
         <ScrollView testID="barra-de-baixo" horizontal className="h-16 shrink-0 grow-0 bg-vupth-surface" contentContainerClassName="px-2">
           {menu.map((m) => (

@@ -4,11 +4,14 @@ import {
   lerFinanceiro,
   lerOverview,
   lerSerie,
+  listarAPagar,
   listarAuditoria,
   listarLojas,
   listarPremios,
   listarSuporte,
   listarUsuarios,
+  marcarCampanhaPaga,
+  marcarPessoaPaga,
   mascararEmail,
   podeVer,
   variacao,
@@ -20,6 +23,15 @@ const chamar = api.api as jest.Mock;
 
 describe("admin", () => {
   beforeEach(() => chamar.mockResolvedValue({}));
+
+  it("a pagar lista e paga só a semana fechada (DEC-404)", async () => {
+    await listarAPagar();
+    expect(chamar).toHaveBeenLastCalledWith("/admin/referrals/payouts?closed_week=true");
+    await marcarPessoaPaga("p1", "");
+    expect(chamar).toHaveBeenLastCalledWith("/admin/referrals/payouts/p1/paid?closed_week=true", { method: "POST", body: {} });
+    await marcarCampanhaPaga("c1", "p1", "E1");
+    expect(chamar).toHaveBeenLastCalledWith("/admin/referrals/payouts/c1/p1/paid?closed_week=true", { method: "POST", body: { note: "E1" } });
+  });
 
   it("monta as consultas de leitura", async () => {
     await lerOverview();

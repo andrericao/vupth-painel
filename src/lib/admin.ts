@@ -182,6 +182,9 @@ function consulta(params: Record<string, string | number | undefined>): string {
 }
 
 export const lerOverview = () => api<Overview>("/admin/overview");
+/** O overview de um período, comparado com o período anterior do mesmo tamanho. */
+export const lerOverviewDoPeriodo = (from?: string, to?: string) =>
+  api<Overview>(`/admin/overview${consulta({ from, to, compare: "previous_period" })}`);
 export const lerSerie = (metric: "cuts" | "signups" | "revenue", granularity: "hour" | "day") =>
   api<Serie>(`/admin/series${consulta({ metric, granularity })}`);
 export const lerFinanceiro = (from?: string, to?: string) =>
@@ -198,6 +201,31 @@ export const iniciarTeste = (name: string, establishment_ids: string[]) =>
 export const tirarDoTeste = (testeId: string, lojaId: string) =>
   api<Teste>(`/admin/test-runs/${testeId}/establishments/${lojaId}`, { method: "DELETE" });
 export const finalizarTeste = (testeId: string) => api<Teste>(`/admin/test-runs/${testeId}/end`, { method: "POST" });
+/** POST /admin/test-accounts (FINANCE, só fora da produção): cria a conta de profissional de teste do Saldo; apertar de novo apaga a anterior. */
+export type ContaDeTeste = {
+  email: string;
+  professional_id: string;
+  establishment_id: string;
+  expected: Record<string, unknown>;
+  price_changes: unknown[];
+};
+export const criarContaDeTeste = (password: string) =>
+  api<ContaDeTeste>("/admin/test-accounts", { method: "POST", body: { password } });
+/** GET /admin/debts/{professionalId} (FINANCE, DEC-420 e 427): total e detalhe, real e simulado separados, sem nome de cliente. Valores positivos. */
+export type ItemDaDivida = {
+  appointment_id: string;
+  attendance_at: string | null;
+  service_names: string[];
+  paid_amount: number;
+  payment_method: string | null;
+  penalty_amount: number;
+  app_amount: number;
+  abated_amount: number;
+  created_at: string;
+};
+export type ParteDaDivida = { total: number; penalty_amount: number; app_amount: number; abated_amount: number; items: ItemDaDivida[] };
+export type DetalheDaDivida = { professional_id: string; real: ParteDaDivida; simulated: ParteDaDivida };
+export const lerDetalheDaDivida = (professionalId: string) => api<DetalheDaDivida>(`/admin/debts/${professionalId}`);
 export const lerDividaReal = () => api<{ real: boolean }>("/admin/settings/debt");
 export const mudarDividaReal = (real: boolean) => api<{ real: boolean }>("/admin/settings/debt", { method: "PUT", body: { real } });
 export const listarDividas = () => api<DividaLinha[]>("/admin/debts");
@@ -278,7 +306,7 @@ export const resolverMultaContestada = (id: string, decision: DecisaoDeMulta) =>
     method: "POST",
     body: { decision },
   });
-/** GET /admin/referrals/payouts (FINANCE): o que está aberto, por campanha e pessoa, com a chave Pix para pagar. */
+/** GET /admin/referrals/payouts (FINANCE): o que está aberto da semana fechada, por campanha e pessoa, com a chave Pix para pagar. */
 export type APagar = {
   campaign_id: string;
   campaign_name: string;
@@ -307,7 +335,9 @@ export type PagamentoFeito = {
 /** to_pay é o aberto agora, sem período; paid é pagamentos menos estornos do período. */
 export type ResumoDePagamento = { professional_id: string; professional_name?: string; to_pay: number; paid: number; last_paid_at?: string };
 export type Periodo = { from?: string; to?: string };
-export const listarAPagar = () => api<APagar[]>("/admin/referrals/payouts");
+/** DEC-404: só o ganho até domingo 23:59 (Brasília). A lista e os dois "pago" levam o mesmo corte, para marcar o valor mostrado. */
+const SEMANA_FECHADA = "?closed_week=true";
+export const listarAPagar = () => api<APagar[]>(`/admin/referrals/payouts${SEMANA_FECHADA}`);
 export const listarPagamentosFeitos = (p: Periodo) => api<PagamentoFeito[]>(`/admin/referrals/payments${consulta(p)}`);
 export const resumirPagamentos = (p: Periodo) => api<ResumoDePagamento[]>(`/admin/referrals/payments/summary${consulta(p)}`);
 /** GET /admin/referrals/credits (FINANCE): prêmio a prêmio, do mais novo ao mais antigo, até LIMITE_DE_PREMIOS linhas, sem paginação. */
@@ -339,15 +369,71 @@ type Pago = { paid_credits: number; paid_at: string };
 const corpoDaNota = (note: string) => (note.trim() ? { note: note.trim() } : {});
 /** Paga tudo de uma campanha da pessoa, pelo valor exato; a data é a do momento em que marca. */
 export const marcarCampanhaPaga = (campanha: string, pessoa: string, note: string) =>
-  api<Pago>(`/admin/referrals/payouts/${campanha}/${pessoa}/paid`, { method: "POST", body: corpoDaNota(note) });
+  api<Pago>(`/admin/referrals/payouts/${campanha}/${pessoa}/paid${SEMANA_FECHADA}`, { method: "POST", body: corpoDaNota(note) });
 /** Paga tudo da pessoa: o Backend grava uma linha por campanha, com a mesma nota. */
 export const marcarPessoaPaga = (pessoa: string, note: string) =>
-  api<Pago>(`/admin/referrals/payouts/${pessoa}/paid`, { method: "POST", body: corpoDaNota(note) });
+  api<Pago>(`/admin/referrals/payouts/${pessoa}/paid${SEMANA_FECHADA}`, { method: "POST", body: corpoDaNota(note) });
 /** Estorno de uma linha: os prêmios voltam ao a pagar. 409 PAYMENT_ALREADY_REVERSED, 404 PAYMENT_NOT_FOUND. */
 export const estornarPagamento = (id: string, reason: string) =>
   api<PagamentoFeito>(`/admin/referrals/payments/${id}/reverse`, { method: "POST", body: { reason: reason.trim() } });
 export const listarAuditoria = (page: number) =>
   api<Pagina<AuditoriaLinha>>(`/admin/audit${consulta({ page, size: TAMANHO_PAGINA })}`);
+
+/** GET /admin/start-without-code (DEC-303): quem inicia atendimento sem o código do cliente, do maior para o menor. */
+export type InicioSemCodigo = {
+  professional_id: string;
+  professional_name: string;
+  establishment_name: string;
+  started: number;
+  without_code: number;
+  contested: number;
+  without_code_percent: number;
+};
+export const listarIniciosSemCodigo = (p: Periodo) =>
+  api<{ from: string; to: string; items: InicioSemCodigo[] }>(`/admin/start-without-code${consulta(p)}`);
+
+/** GET /admin/investigate (DEC-416): ocorrências estranhas de pagamento, só leitura; POST /resolve marca como resolvida (não reabre). */
+export type TipoInvestigar = "SPLIT_CANCELED" | "SPLIT_BLOCKED" | "CHARGE_WITHOUT_SPLIT" | "PAID_TWICE" | "CHARGEBACK";
+export type StatusInvestigar = "OPEN" | "RESOLVED";
+export type OcorrenciaInvestigar = {
+  type: TipoInvestigar;
+  date: string;
+  reason: string;
+  amount: number;
+  professional_amount: number | null;
+  professional_id: string | null;
+  professional_name: string | null;
+  attendance_id: string | null;
+  payment_id: string;
+  status: StatusInvestigar;
+  resolved_at: string | null;
+  resolved_by: string | null;
+  note: string | null;
+};
+export const listarInvestigar = (p: Periodo & { type?: TipoInvestigar; status?: StatusInvestigar; page: number }) =>
+  api<Pagina<OcorrenciaInvestigar> & { from: string; to: string }>(
+    `/admin/investigate${consulta({ ...p, size: TAMANHO_PAGINA })}`,
+  );
+export const resolverInvestigar = (type: TipoInvestigar, payment_id: string, note?: string) =>
+  api<OcorrenciaInvestigar>("/admin/investigate/resolve", { method: "POST", body: { type, payment_id, note: note?.trim() || undefined } });
+
+/** GET /admin/indicators (OVERVIEW): percentuais de 0 a 100 com uma casa; nulo quando não há base. */
+export type IndicadoresDoServidor = {
+  from: string;
+  to: string;
+  finished: number;
+  client_return: { weeks: number; eligible: number; returned: number; percent: number | null }[];
+  no_shows: number;
+  no_show_percent: number | null;
+  chair_occupancy_percent: number | null;
+  service_hours: number;
+  revenue: number;
+  revenue_per_service_hour: number | null;
+  wait_avg_minutes: number | null;
+  wait_median_minutes: number | null;
+};
+export const lerIndicadores = (from?: string, to?: string) =>
+  api<IndicadoresDoServidor>(`/admin/indicators${consulta({ from, to })}`);
 
 /** Diferença contra o período de comparação: "+3", "−2" ou "igual". */
 export function variacao(agora: number, antes: number): string {
@@ -360,11 +446,14 @@ export function variacao(agora: number, antes: number): string {
 /** As telas do menu e a permissão que cada uma pede (Hoje = OVERVIEW etc.). */
 export const PERMISSAO_DA_ROTA: Record<string, string> = {
   "/": "OVERVIEW",
+  "/indicadores": "FINANCE",
   "/usuarios": "USERS",
   "/estabelecimentos": "ESTABLISHMENTS",
   "/campanhas": "CAMPAIGNS",
   "/calculadora": "CAMPAIGNS",
   "/testes": "ESTABLISHMENTS",
+  "/investigar": "FINANCE",
+  "/conta-de-teste": "FINANCE",
   "/dinheiro": "FINANCE",
   "/dividas": "FINANCE",
   "/premios": "FINANCE",
@@ -382,6 +471,7 @@ export const PERMISSAO_DA_ROTA: Record<string, string> = {
   "/auditoria": "AUDIT",
   "/acessos": "ADMIN_USERS",
   "/recursos": PERMISSAO_DO_DONO,
+  "/inicios-sem-codigo": PERMISSAO_DO_DONO,
 };
 
 export function podeVer(rota: string, permissoes?: string[]): boolean {
