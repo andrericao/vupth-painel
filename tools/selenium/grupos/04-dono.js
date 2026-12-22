@@ -23,7 +23,23 @@ async function idsQueComecamCom(ctx, prefixo) {
 
 const existe = async (ctx, testID) => (await ctx.driver.findElements(By.css(`[data-testid="${testID}"]`))).length > 0;
 const textoDaPagina = async (ctx) => (await ctx.driver.findElement(By.css("body")).getText()).replace(/\u00a0/g, " ");
-const selecionada = async (ctx, testID) => (await (await ctx.achar(testID)).getAttribute("aria-selected")) === "true";
+/**
+ * A pílula marcada: a de fundo diferente das irmãs (a Pilulas não expõe "selecionada" no HTML).
+ * `grupo` é o testID das pílulas; devolve o testID da marcada, ou null.
+ */
+async function marcada(ctx, grupo) {
+  const els = await ctx.driver.findElements(By.css(`[data-testid^="${grupo}-"]`));
+  const fundos = [];
+  for (const el of els) fundos.push([await el.getAttribute("data-testid"), await el.getCssValue("background-color")]);
+  const conta = {};
+  for (const [, f] of fundos) conta[f] = (conta[f] || 0) + 1;
+  const unica = fundos.filter(([, f]) => conta[f] === 1);
+  return fundos.length > 1 && unica.length === 1 ? unica[0][0] : null;
+}
+const desativado = async (ctx, testID) => {
+  const el = await ctx.achar(testID);
+  return (await el.getAttribute("aria-disabled")) === "true" || (await el.getAttribute("disabled")) !== null;
+};
 
 module.exports = {
   nome: "dono",
@@ -63,6 +79,7 @@ module.exports = {
         await ctx.apertar(perfis[0]);
         const chave = chaves.includes("encaixe") ? "encaixe" : chaves[0];
         await ctx.apertar(`historico-${chave}`);
+        await ctx.esperarCarregar(60000);
         const mudancas = (await idsQueComecamCom(ctx, "mudanca-")).length;
         assert.ok(mudancas > 0 || (await existe(ctx, "sem-historico")), "o histórico não abriu");
         await ctx.print(`historico-${chave}`);
@@ -72,7 +89,7 @@ module.exports = {
         await ctx.ver("porcentagem");
         await ctx.ver("regioes");
         await ctx.ver("contas");
-        const ligada = await selecionada(ctx, "ligada-sim");
+        const ligada = (await marcada(ctx, "ligada")) === "ligada-sim";
         await ctx.apertar(ligada ? "ligada-nao" : "ligada-sim");
         await ctx.digitar("motivo", "Selenium: só a revisão, sem confirmar");
         await ctx.apertar("revisar");
@@ -119,18 +136,17 @@ module.exports = {
         await abrir(ctx, "configuracoes");
         const opcoes = (await idsQueComecamCom(ctx, "duracao-")).filter((t) => t !== "duracao-");
         assert.ok(opcoes.length >= 2, `poucas durações: ${opcoes.join(", ")}`);
-        let atual = null;
-        for (const o of opcoes) if (await selecionada(ctx, o)) atual = o;
+        const atual = await marcada(ctx, "duracao");
         assert.ok(atual, "nenhuma duração marcada");
-        const salvar = await ctx.ver("salvar-duracao");
-        assert.strictEqual(await salvar.getAttribute("aria-disabled"), "true", "Salvar ativo sem mudança");
+        assert.ok(await desativado(ctx, "salvar-duracao"), "Salvar ativo sem mudança");
         const outra = opcoes.find((o) => o !== atual);
         await ctx.apertar(outra);
-        assert.notStrictEqual(await (await ctx.achar("salvar-duracao")).getAttribute("aria-disabled"), "true", "Salvar não ativou");
+        assert.strictEqual(await marcada(ctx, "duracao"), outra, "a pílula escolhida não ficou marcada");
+        assert.ok(!(await desativado(ctx, "salvar-duracao")), "Salvar não ativou");
         await ctx.print("tempo-de-sessao");
         // Volta à que estava: a duração vale para todas as entradas do staging.
         await ctx.apertar(atual);
-        assert.strictEqual(await (await ctx.achar("salvar-duracao")).getAttribute("aria-disabled"), "true");
+        assert.ok(await desativado(ctx, "salvar-duracao"), "Salvar ativo depois de voltar à duração de antes");
         ctx.anotar(`durações: ${opcoes.map((o) => o.slice(8)).join(", ")} min; atual ${atual.slice(8)}; não salvo (vale para o staging todo); renovar sem pedir login não é visível em uma rodada`);
       },
     },

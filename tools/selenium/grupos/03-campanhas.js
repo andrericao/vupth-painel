@@ -44,7 +44,9 @@ async function abrirDica(ctx, rotulo) {
     "const r = arguments[0].getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= innerWidth;",
     balao,
   );
-  return { balao, aVista };
+  // Por cima do resto: o centro do balão é dele, não de um cartão vizinho.
+  const porCima = await ctx.aVista(balao);
+  return { balao, aVista: aVista && porCima };
 }
 
 /** Os ids das campanhas na lista (campanha-<id>), sem os outros testID que começam igual. */
@@ -71,6 +73,8 @@ module.exports = {
         for (const rotulo of ["Desconto total", "Bonificação total", "Ganho total", "Saldo total", "Teto total"])
           assert.ok(total.includes(rotulo.toUpperCase()) || total.includes(rotulo), `sem ${rotulo} no total`);
         for (const rotulo of ["Desconto nova", "Ganho do app nova", "Saldo nova", "Teto nova"]) await ctx.achar(`info-${rotulo}`);
+        const desconto = await abrirDica(ctx, "Desconto nova");
+        assert.ok(desconto.aVista, "o balão do i do Desconto sai da janela ou fica coberto");
         const ativas = (await idsQueComecamCom(ctx, "sim-ativa-")).length;
         await ctx.print("simulacao");
         await cancelarFormulario(ctx);
@@ -90,6 +94,8 @@ module.exports = {
           "o foco não foi ao campo Nome",
         );
         const nome = await ctx.achar("nome");
+        // A rolagem é suave: dá tempo de ela chegar ao campo.
+        await ctx.driver.wait(() => ctx.aVista(nome), 5000).catch(() => null);
         assert.ok(await ctx.aVista(nome), "o campo Nome com erro não ficou à vista");
         await ctx.print("erro-no-nome");
         await cancelarFormulario(ctx);
@@ -118,7 +124,7 @@ module.exports = {
         assert.ok(icones.includes("info-Teto de gasto"), `sem o i do Teto; vieram ${icones.join(", ")}`);
         assert.ok(icones.includes("info-Bonificação"), "sem o i da Bonificação");
         const { aVista } = await abrirDica(ctx, "Teto de gasto");
-        assert.ok(aVista, "o balão do Teto sai da janela");
+        assert.ok(aVista, "o balão do Teto sai da janela ou fica coberto");
         await ctx.print("icone-i-teto");
         await cancelarFormulario(ctx);
         ctx.anotar(`ícones i: ${icones.map((i) => i.slice(5)).join(", ")}`);
@@ -136,8 +142,7 @@ module.exports = {
         await ctx.apertar(`funil-abrir-${ids[0]}`);
         await ctx.esperarCarregar(60000);
         const desktop = await abrirDica(ctx, "Funil da campanha");
-        assert.ok(desktop.aVista, "desktop: o balão do funil sai da janela");
-        assert.ok(await ctx.aVista(desktop.balao), "desktop: o balão do funil fica coberto (menu lateral?)");
+        assert.ok(desktop.aVista, "desktop: o balão do funil sai da janela ou fica coberto");
         await ctx.print("funil-desktop");
         await ctx.driver.manage().window().setRect({ width: 390, height: 844 });
         try {
