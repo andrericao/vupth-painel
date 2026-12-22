@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
 
 import { useCor } from "../useCor";
+import { NA_WEB, NoTopo } from "./portal";
 import { Aviso, Botao, Carregando } from "./ui";
 
 /** Estado de uma leitura: carregando, erro com "Tentar de novo" ou o conteúdo. */
@@ -50,26 +51,66 @@ export function posicaoDaDica(xDoIcone: number, larguraDaJanela: number): { left
   return { left: inicio - xDoIcone, width };
 }
 
-/** O "i" de informação: toque ou foco abre uma dica curta com o cálculo; Esc, outro toque ou sair do foco fecham. */
+/** O "i" de informação: toque ou foco abre uma dica curta com o cálculo; Esc, outro toque, sair do foco ou rolar fecham. */
 export function Dica({ rotulo, texto }: { rotulo: string; texto: string }) {
   const cor = useCor();
   const { width: janela } = useWindowDimensions();
   const ancora = useRef<View>(null);
-  const [x, setX] = useState<number | null>(null);
+  // Onde o ⓘ está na janela: x para não sair pela borda; na web, também a altura em que o balão começa.
+  const [ponto, setPonto] = useState<{ x: number; y: number } | null>(null);
   const [aberta, setAberta] = useState(false);
+  const fecharDica = () => {
+    setAberta(false);
+    setPonto(null);
+  };
   useEffect(() => {
     if (!aberta) return;
-    ancora.current?.measureInWindow?.((px) => setX(px));
+    ancora.current?.measureInWindow?.((px, py, _largura, altura) => setPonto({ x: px, y: py + altura + 6 }));
   }, [aberta]);
   useEffect(() => {
     if (!aberta) return;
     const fechar = (e: { key?: string }) => {
-      if (e.key === "Escape") setAberta(false);
+      if (e.key === "Escape") fecharSempre();
+    };
+    // Na web o balão fica parado na janela: rolar ou mudar o tamanho o deixaria longe do ⓘ.
+    const fecharSempre = () => {
+      setAberta(false);
+      setPonto(null);
     };
     const doc = (globalThis as { document?: Document }).document;
     doc?.addEventListener("keydown", fechar);
-    return () => doc?.removeEventListener("keydown", fechar);
+    if (NA_WEB) {
+      doc?.addEventListener("scroll", fecharSempre, true);
+      globalThis.addEventListener?.("resize", fecharSempre);
+    }
+    return () => {
+      doc?.removeEventListener("keydown", fechar);
+      if (NA_WEB) {
+        doc?.removeEventListener("scroll", fecharSempre, true);
+        globalThis.removeEventListener?.("resize", fecharSempre);
+      }
+    };
   }, [aberta]);
+
+  const posicao = posicaoDaDica(ponto?.x ?? 0, janela);
+  const estilo = NA_WEB
+    ? ponto
+      ? { top: ponto.y, left: ponto.x + posicao.left, width: posicao.width }
+      : { top: 0, left: 0, width: posicao.width, opacity: 0 }
+    : ponto
+      ? posicao
+      : { left: 0, width: posicao.width };
+  const balao = (
+    <View
+      testID={`dica-${rotulo}`}
+      accessibilityRole="alert"
+      pointerEvents="none"
+      className={`${NA_WEB ? "fixed" : "absolute top-6"} z-50 rounded-lg border border-vupth-border bg-vupth-background p-3`}
+      style={estilo}
+    >
+      <Text className="text-xs text-vupth-textPrimary">{texto}</Text>
+    </View>
+  );
   return (
     <View ref={ancora} className="relative">
       <Pressable
@@ -77,22 +118,13 @@ export function Dica({ rotulo, texto }: { rotulo: string; texto: string }) {
         accessibilityRole="button"
         accessibilityLabel={`Como é calculado: ${rotulo}`}
         accessibilityState={{ expanded: aberta }}
-        onPress={() => setAberta((a) => !a)}
-        onBlur={() => setAberta(false)}
+        onPress={() => (aberta ? fecharDica() : setAberta(true))}
+        onBlur={fecharDica}
         hitSlop={8}
       >
         <Info color={cor.textSecondary} size={16} />
       </Pressable>
-      {aberta ? (
-        <View
-          testID={`dica-${rotulo}`}
-          accessibilityRole="alert"
-          className="absolute top-6 z-50 rounded-lg border border-vupth-border bg-vupth-background p-3"
-          style={x == null ? { left: 0, width: posicaoDaDica(0, janela).width } : posicaoDaDica(x, janela)}
-        >
-          <Text className="text-xs text-vupth-textPrimary">{texto}</Text>
-        </View>
-      ) : null}
+      {aberta ? NA_WEB ? <NoTopo>{balao}</NoTopo> : balao : null}
     </View>
   );
 }
