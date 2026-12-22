@@ -1,4 +1,4 @@
-import { margemDoAppCent, precoDoClienteCent } from "../preco";
+import { gatewayCent, margemDoAppCent, precoDoClienteCent } from "../preco";
 import { gastam, itemDaCampanha, itemDoFormulario, simular, somar, type ItemSimulado } from "../simulacao";
 import { formularioVazio, type Campaign } from "../campaigns";
 
@@ -25,6 +25,31 @@ describe("preco (a mesma tabela do Backend)", () => {
   it("sobe de R$ 1 em R$ 1 até passar na prova real e arredonda o centavo do cartão para cima", () => {
     expect(precoDoClienteCent(1001)).toBe(1290);
     expect(precoDoClienteCent(1290)).toBeGreaterThanOrEqual(1290);
+  });
+
+  it("centavos acima de 90 pulam para o X,90 seguinte", () => {
+    for (const recebe of [1091, 1095, 1099]) {
+      const preco = precoDoClienteCent(recebe);
+      expect(preco % 100).toBe(90);
+      expect(preco).toBeGreaterThanOrEqual(1190);
+    }
+  });
+
+  it("o preço é o menor X,90 que passa na prova (gateway e 2% pagos, o profissional recebe tudo)", () => {
+    const dois = (p: number) => Math.floor((p * 2 + 50) / 100);
+    for (const recebe of [100, 990, 1500, 2599, 4999, 15000]) {
+      const preco = precoDoClienteCent(recebe);
+      expect(preco % 100).toBe(90);
+      expect(preco - gatewayCent(preco) - dois(preco)).toBeGreaterThanOrEqual(recebe);
+      const anterior = preco - 100;
+      if (anterior >= recebe) expect(anterior - gatewayCent(anterior) - dois(anterior)).toBeLessThan(recebe);
+    }
+  });
+
+  it("gateway: piso do Pix nos preços baixos, cartão (R$ 0,49 + 2,99%, centavo para cima) nos altos", () => {
+    expect(gatewayCent(1000)).toBe(199);
+    expect(gatewayCent(10000)).toBe(49 + 299);
+    expect(gatewayCent(10001)).toBe(49 + 300);
   });
 });
 
