@@ -31,16 +31,17 @@ async function rodarGrupo(grupo, pasta, env) {
         prints.push(a);
         return a;
       };
+      ctx.linhas.length = 0;
       try {
         await caso.rodar(ctx);
-        resultados.push({ item: caso.item, ok: true, prints });
+        resultados.push({ item: caso.item, ok: true, prints, notas: [...ctx.linhas] });
       } catch (e) {
         try {
           await ctx.print("falha");
         } catch {
           /* o print da falha é só ajuda */
         }
-        resultados.push({ item: caso.item, ok: false, erro: e.message.split("\n")[0], prints });
+        resultados.push({ item: caso.item, ok: false, erro: e.message.split("\n")[0], prints, notas: [...ctx.linhas] });
       } finally {
         ctx.print = antes;
       }
@@ -66,6 +67,7 @@ async function main() {
       if (!r.ok) falhas += 1;
       const prints = r.prints.length ? ` (${g.nome}/${r.prints.join(", ")})` : "";
       linhas.push(`ADM ${r.item} · ${r.ok ? "passou" : `FALHOU: ${r.erro}`}${prints}`);
+      for (const n of r.notas ?? []) linhas.push(`    · ${n}`);
     }
   }
   const relatorio = `Selenium do Painel · ${new Date().toISOString()}\n${linhas.join("\n")}\n${falhas ? `${falhas} falha(s)` : "tudo verde"}\n`;

@@ -166,10 +166,12 @@ module.exports = {
           await ctx.apertar(antes);
           await ctx.esperarCarregar(60000);
           await ctx.ver("atalho-30dias");
-          const marcado = await ctx.driver.executeScript(
-            "const e = document.querySelector('[data-testid=\"atalho-30dias\"]'); return e.getAttribute('aria-selected') || e.getAttribute('aria-checked');",
-          );
-          assert.ok(marcado === "true", `${rota}: não abre em 30 dias`);
+          // Abre nos últimos 30 dias: De = hoje − 29, Até = hoje (dd/mm/aaaa, no fuso do Brasil).
+          const br = (d) => d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+          const hoje = new Date();
+          const de = new Date(hoje.getTime() - 29 * 86400000);
+          assert.strictEqual(await (await ctx.ver("de")).getAttribute("value"), br(de), `${rota}: De não é hoje − 29`);
+          assert.strictEqual(await (await ctx.ver("ate")).getAttribute("value"), br(hoje), `${rota}: Até não é hoje`);
           await ctx.digitar("de", "01/01/2024");
           await ctx.esperarTexto("Para períodos maiores, peça ao Suporte");
           await ctx.print(rota);
