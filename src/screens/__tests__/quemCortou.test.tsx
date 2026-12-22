@@ -92,13 +92,14 @@ describe("Quem cortou", () => {
   it("avisa quando bate no limite e quando não há prêmio", async () => {
     m.listarPremios.mockResolvedValueOnce(Array.from({ length: A.LIMITE_DE_PREMIOS }, (_, i) => linha(String(i))));
     const { unmount } = render(<QuemCortou />);
-    await screen.findByText(/Mostrando só os 500 mais novos/);
+    // 500 linhas demoram a desenhar na máquina de 2 núcleos (falhou por tempo no pre-push de 22/12).
+    await screen.findByText(/Mostrando só os 500 mais novos/, {}, { timeout: 20000 });
     unmount();
     m.listarPremios.mockResolvedValue([]);
     render(<QuemCortou />);
     await screen.findByTestId("vazio-cortes");
     expect(screen.queryByText(/Mostrando só/)).toBeNull();
-  });
+  }, 30000);
 
   it("a tela Prêmios abre em A liberar e troca para Quem cortou", async () => {
     render(<Premios />);
