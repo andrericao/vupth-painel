@@ -128,6 +128,8 @@ describe("Shell", () => {
     expect(screen.queryByTestId("dica-menu-/campanhas")).toBeNull();
     fireEvent(screen.getByTestId("menu-/campanhas"), "hoverIn");
     expect(screen.getByTestId("dica-menu-/campanhas")).toBeTruthy();
+    // Fora da lista que rola: dentro dela (transform na web) a dica ficava presa e cortada na faixa (Selenium, 22/12).
+    expect(within(screen.getByTestId("menu-lateral")).queryByTestId("dica-menu-/campanhas")).toBeNull();
     fireEvent(screen.getByTestId("menu-/campanhas"), "hoverOut");
     expect(screen.queryByTestId("dica-menu-/campanhas")).toBeNull();
     fireEvent(screen.getByTestId("sair"), "focus");
