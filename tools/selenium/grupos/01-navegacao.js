@@ -34,6 +34,11 @@ module.exports = {
           await ctx.apertar(`menu-${rota}`);
           await ctx.driver.wait(async () => (await ctx.driver.getCurrentUrl()).endsWith(rota === "/" ? "/" : rota), 20000, `não abriu ${rota}`);
           await ctx.ver("menu-lateral");
+          try {
+            await ctx.esperarCarregar();
+          } catch {
+            ctx.anotar(`${rota}: ainda carregando no print`);
+          }
           await ctx.print(`tela${rota === "/" ? "-hoje" : rota.replace(/\//g, "-")}`);
         }
         ctx.anotar(`${rotas.length} telas abertas pelo menu`);
@@ -55,7 +60,15 @@ module.exports = {
         const dica = await ctx.ver("dica-menu-/dividas");
         assert.strictEqual(await dica.getText(), "Dívidas");
         await ctx.print("dica-inteira");
+        assert.ok(await ctx.aVista(dica), "a dica existe, mas não fica à vista (fora da janela, coberta ou cortada)");
+        // Recolhido, o rodapé dos Termos cabe na faixa de ícones.
+        const links = await ctx.ver("links-legais");
+        const cabe = await ctx.driver.executeScript(
+          "return [...arguments[0].querySelectorAll('*')].every((e) => { const r = e.getBoundingClientRect(); return r.width === 0 || r.left >= 0; });",
+          links,
+        );
         await ctx.apertar("recolher-menu");
+        assert.ok(cabe, "recolhido, o rodapé dos Termos sai cortado pela borda esquerda");
       },
     },
     {

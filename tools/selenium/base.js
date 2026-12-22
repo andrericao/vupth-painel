@@ -11,7 +11,8 @@ const chrome = require("selenium-webdriver/chrome");
 const { lerEnv, totp } = require("../conta-de-teste");
 
 const PREVIA = process.env.SELENIUM_PAINEL_URL || "https://dev.vupth-painel.pages.dev";
-const CHROMIUM = process.env.SELENIUM_CHROMIUM || "/snap/bin/chromium";
+// O chromedriver do snap acha o Chromium dele; apontar para /snap/bin/chromium (o lançador do snap) derruba a sessão.
+const CHROMIUM = process.env.SELENIUM_CHROMIUM;
 const DRIVER = process.env.SELENIUM_CHROMEDRIVER || "/snap/bin/chromium.chromedriver";
 const ESPERA = 20000;
 // O Render Free hiberna: o primeiro pedido acorda o Backend (~50 s).
@@ -27,9 +28,8 @@ function pastaDaRodada(raiz = path.join(__dirname, "..", "..", ".selenium")) {
 }
 
 async function abrirNavegador({ largura = 1366, altura = 900 } = {}) {
-  const opcoes = new chrome.Options()
-    .setChromeBinaryPath(CHROMIUM)
-    .addArguments("--headless=new", "--no-sandbox", "--disable-dev-shm-usage", `--window-size=${largura},${altura}`, "--lang=pt-BR");
+  const opcoes = new chrome.Options().addArguments("--headless=new", "--no-sandbox", "--disable-dev-shm-usage", `--window-size=${largura},${altura}`, "--lang=pt-BR");
+  if (CHROMIUM) opcoes.setChromeBinaryPath(CHROMIUM);
   return new Builder().forBrowser("chrome").setChromeOptions(opcoes).setChromeService(new chrome.ServiceBuilder(DRIVER)).build();
 }
 
@@ -64,6 +64,19 @@ function criarContexto(driver, pasta) {
     },
     async esperarTexto(trecho, ms = ESPERA) {
       await driver.wait(async () => (await driver.findElement(By.css("body")).getText()).includes(trecho), ms, `não apareceu: ${trecho}`);
+    },
+    /** Espera sumirem os indicadores de carregamento (ActivityIndicator vira role=progressbar na web). */
+    async esperarCarregar(ms = ESPERA) {
+      await driver.wait(async () => (await driver.findElements(By.css('[role="progressbar"]'))).length === 0, ms, "a tela não terminou de carregar");
+    },
+    /** O elemento está à vista de verdade: dentro da janela e não coberto nem cortado no seu centro. */
+    async aVista(el) {
+      return driver.executeScript(
+        "const e = arguments[0], r = e.getBoundingClientRect();" +
+          "if (r.width === 0 || r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) return false;" +
+          "const p = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!p && (p === e || e.contains(p) || p.contains(e));",
+        el,
+      );
     },
     async irPara(rota) {
       await driver.get(`${PREVIA}/${rota.replace(/^\//, "")}`);
