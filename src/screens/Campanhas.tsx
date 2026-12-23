@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 
 import { Dica, Leitura, Numero } from "../components/leitura";
 import { useCarga } from "../lib/useCarga";
-import { Aviso, Barra, Botao, Carregando, Cartao, Estado, Pilulas } from "../components/ui";
+import { Aviso, Barra, Botao, Carregando, Estado, Pilulas } from "../components/ui";
 import {
   descreverBeneficio,
   comoParticipar,
@@ -188,20 +188,13 @@ export function Campanhas({ hoje }: { hoje: string }) {
               onErro={setErro}
             />
           ))}
-
-          <Cartao titulo="Funil da campanha">
-            <Text className="text-vupth-textSecondary">
-              O funil link aberto → conta criada → corte concluído chega com o Backend.
-            </Text>
-            <Estado tom="atencao" texto="Espera o Backend: o funil da campanha" />
-          </Cartao>
         </>
       )}
     </View>
   );
 }
 
-type LinhaProps = { c: Campaign; nova: boolean; onEditar: () => void; onMudou: (c: Campaign) => void; onErro: (m: string) => void };
+type LinhaProps = { c: Campaign; nova: boolean; onEditar: () => void; onMudou: (c: Campaign) => void; onErro: (m: string | null) => void };
 
 const DICA_FUNIL =
   "O clique do link só passa a ser medido com o compartilhe-e-ganhe. A conta criada conta as indicações da janela da campanha: campanhas de link que se sobrepõem contam as mesmas contas. O corte concluído conta clientes indicados distintos com bonificação desta campanha.";
@@ -253,6 +246,7 @@ function LinhaCampanha({ c, nova, onEditar, onMudou, onErro }: LinhaProps) {
 
   async function agir(acao: (id: string) => Promise<Campaign>) {
     setOcupado(true);
+    onErro(null);
     try {
       onMudou(await acao(c.id));
     } catch (e) {
