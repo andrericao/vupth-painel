@@ -152,6 +152,8 @@ export type CobrancaAsaas = {
   attendance_id?: string;
   billing_type?: string;
   status?: string;
+  /** O que o cliente pagou (lista − cupom + multa): é o que o estorno devolve. */
+  client_paid?: number;
   list_price?: number;
   coupon_discount?: number;
   bonus?: number;
@@ -260,7 +262,9 @@ export type Estorno = { attendance_id: string; refunded_at: string; reason: Moti
 /** Estorno total da cobrança paga de um atendimento (ADMIN com 2º fator). */
 export const estornarAtendimento = (id: string, reason: MotivoEstorno) =>
   api<Estorno>(`/admin/attendances/${id}/refund`, { method: "POST", body: { reason } });
-export const lerRelatorioAsaas = () => api<RelatorioAsaas>("/admin/finance/asaas/sandbox/report");
+/** Sem período o Backend devolve só o dia de hoje; a tela sempre manda as datas. */
+export const lerRelatorioAsaas = (from?: string, to?: string) =>
+  api<RelatorioAsaas>(`/admin/finance/asaas/sandbox/report${consulta({ from, to })}`);
 export const listarSuporte = (page: number) =>
   api<Pagina<MensagemSuporte>>(`/admin/support/messages${consulta({ page, size: TAMANHO_PAGINA })}`);
 export const listarMultas = (type: TipoMulta | "", test: "" | "false" | "true", q: string, page: number) =>

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { Leitura, Numero, Titulo } from "../components/leitura";
+import { CamposDePeriodo, usePeriodo } from "../components/periodo";
 import { Aviso, Botao, Cartao, Estado, Pilulas } from "../components/ui";
 import {
   estornarAtendimento,
@@ -16,8 +17,8 @@ import { mensagemDe, useCarga } from "../lib/useCarga";
 
 const reais = (v?: number) => (v == null ? "—" : formatarReais(v));
 
-async function ler() {
-  const [conexao, relatorio] = await Promise.all([lerConexaoAsaas(), lerRelatorioAsaas()]);
+async function ler(from?: string, to?: string) {
+  const [conexao, relatorio] = await Promise.all([lerConexaoAsaas(), lerRelatorioAsaas(from, to)]);
   return { conexao, relatorio };
 }
 
@@ -86,7 +87,7 @@ function Estorno({ c, onFeito }: { c: CobrancaAsaas; onFeito: (aviso: string) =>
       <View className="flex-row flex-wrap gap-2">
         <Botao
           testID={`confirmar-estorno-${c.payment_id}`}
-          titulo={`Confirmar: estornar ${reais(c.list_price)}`}
+          titulo={`Confirmar: estornar ${c.client_paid == null ? "o total pago" : formatarReais(c.client_paid)}`}
           tipo="perigo"
           carregando={ocupado}
           desabilitado={!motivo}
@@ -107,6 +108,7 @@ function Cobranca({ c, onFeito }: { c: CobrancaAsaas; onFeito: (aviso: string) =
           <Text className="font-heading text-vupth-textPrimary">{c.payment_id}</Text>
           <Text className="text-vupth-textSecondary">{[c.billing_type, c.status].filter(Boolean).join(" · ")}</Text>
         </View>
+        <Linha rotulo="Total pago" valor={reais(c.client_paid)} />
         <Linha rotulo="Preço de lista" valor={reais(c.list_price)} />
         <Linha rotulo="Cupom" valor={reais(c.coupon_discount)} />
         <Linha rotulo="Bônus" valor={reais(c.bonus)} />
@@ -129,7 +131,9 @@ function Cobranca({ c, onFeito }: { c: CobrancaAsaas; onFeito: (aviso: string) =
 
 /** Aba só do Asaas: conexão, modo e o relatório por cobrança (só leitura). */
 export function Asaas() {
-  const carga = useCarga("asaas", ler);
+  const filtro = usePeriodo();
+  const { from, to } = filtro.periodo;
+  const carga = useCarga(`asaas:${from ?? ""}:${to ?? ""}`, () => ler(from, to));
   const [aviso, setAviso] = useState("");
   const d = carga.dado;
   const t = d?.relatorio.totals;
@@ -137,6 +141,7 @@ export function Asaas() {
   return (
     <View className="gap-5">
       <Titulo titulo="Asaas" resumo="A conexão com o Asaas e para onde vai cada centavo das cobranças." />
+      <CamposDePeriodo p={filtro} />
       {aviso ? <Aviso tom="atencao" texto={aviso} /> : null}
       <Leitura carregando={carga.carregando} erro={carga.erro} onTentar={carga.recarregar}>
         {d && t ? (
@@ -154,7 +159,7 @@ export function Asaas() {
             </View>
             {!d.relatorio.payments.length ? (
               <Text testID="vazio" className="text-vupth-textSecondary">
-                Nenhuma cobrança no relatório.
+                Nenhuma cobrança neste período.
               </Text>
             ) : null}
             {d.relatorio.payments.map((c) => (

@@ -798,6 +798,19 @@ describe("Asaas", () => {
     expect(await screen.findByText(/Estornado: pay_1\. 1 multa\(s\) voltou a pendente/)).toBeTruthy();
   });
 
+  it.each([
+    ["com cupom", { list_price: 32.9, coupon_discount: 5, client_paid: 27.9 }, "Confirmar: estornar R$ 27,90"],
+    ["com multa", { list_price: 32.9, coupon_discount: 0, client_paid: 37.9 }, "Confirmar: estornar R$ 37,90"],
+    ["sem o total na resposta", { list_price: 32.9, client_paid: undefined }, "Confirmar: estornar o total pago"],
+  ])("o botão do estorno mostra o que o cliente pagou, não o preço de lista: %s", async (_caso, valores, titulo) => {
+    m.lerConexaoAsaas.mockResolvedValue({ connected: true, mode: "SANDBOX", configured: true });
+    m.lerRelatorioAsaas.mockResolvedValue({ payments: [{ ...c, attendance_id: "att-1", ...valores }], totals });
+    render(<Asaas />);
+    fireEvent.press(await screen.findByTestId("estornar-pay_1"));
+    expect(screen.getByText(titulo)).toBeTruthy();
+    expect(screen.queryByText("Confirmar: estornar R$ 32,90")).toBeNull();
+  });
+
   it("cancelar fecha o estorno sem chamar o servidor", async () => {
     m.lerConexaoAsaas.mockResolvedValue({ connected: true, mode: "SANDBOX", configured: true });
     m.lerRelatorioAsaas.mockResolvedValue({ payments: [{ ...c, attendance_id: "att-1" }], totals });
@@ -807,6 +820,22 @@ describe("Asaas", () => {
     fireEvent.press(screen.getByTestId("cancelar-estorno-pay_1"));
     expect(screen.getByTestId("estornar-pay_1")).toBeTruthy();
     expect(m.estornarAtendimento).not.toHaveBeenCalled();
+  });
+
+  it("abre nos últimos 30 dias e busca de novo no período escolhido", async () => {
+    m.lerConexaoAsaas.mockResolvedValue({ connected: true, mode: "SANDBOX", configured: true });
+    m.lerRelatorioAsaas.mockResolvedValue({ payments: [c], totals });
+    render(<Asaas />);
+    await screen.findByTestId("cobranca-pay_1");
+    const dias = () => {
+      const [de, ate] = m.lerRelatorioAsaas.mock.lastCall as [string, string];
+      return (Date.parse(ate) - Date.parse(de)) / 86_400_000;
+    };
+    expect(dias()).toBe(30);
+    fireEvent.press(screen.getByTestId("atalho-hoje"));
+    await screen.findByTestId("cobranca-pay_1");
+    expect(m.lerRelatorioAsaas).toHaveBeenCalledTimes(2);
+    expect(dias()).toBe(1);
   });
 
   it("desconectado, modo real e sem cobranças", async () => {
