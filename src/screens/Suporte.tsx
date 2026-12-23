@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
-import { Leitura, Paginacao, Titulo } from "../components/leitura";
+import { AvisoDoFiltro, Leitura, Paginacao, Titulo } from "../components/leitura";
 import { Cartao, Pilulas } from "../components/ui";
 import { listarSuporte, mascararEmail, TAMANHO_PAGINA } from "../lib/admin";
 import { dataHora, maisNovoPrimeiro } from "../lib/format";
@@ -39,9 +39,10 @@ export function Suporte() {
         />
       ) : null}
       <Leitura carregando={r.carregando} erro={r.erro} onTentar={r.recarregar}>
+        <AvisoDoFiltro ativo={categoria !== "TODAS"} total={r.dado?.total ?? 0} tamanho={TAMANHO_PAGINA} />
         {r.dado && !visiveis.length ? (
           <Text testID="vazio" className="text-vupth-textSecondary">
-            {r.dado.items.length ? "Nenhuma mensagem nesta categoria." : "Nenhuma mensagem ainda."}
+            {r.dado.items.length ? "Nenhuma mensagem desta categoria nesta página." : "Nenhuma mensagem ainda."}
           </Text>
         ) : null}
         {visiveis.map((m) => {

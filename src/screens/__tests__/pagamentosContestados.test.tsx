@@ -43,6 +43,24 @@ describe("PagamentosContestados", () => {
     expect(screen.getByTestId("vazio")).toBeTruthy();
   });
 
+  it("com mais de uma página, avisa que o filtro olha só a que está aberta", async () => {
+    m.listarPagamentosContestados.mockResolvedValue({ items: [linha("a")], page: 0, size: 25, total: 26 });
+    render(<PagamentosContestados />);
+    await screen.findByTestId("contestado-a");
+    expect(screen.queryByTestId("filtro-so-desta-pagina")).toBeNull();
+    fireEvent.changeText(screen.getByTestId("loja"), "lua");
+    expect(screen.getByTestId("filtro-so-desta-pagina")).toBeTruthy();
+    expect(screen.getByText("Nenhum pagamento desta loja nesta página.")).toBeTruthy();
+  });
+
+  it("com uma página só, o filtro não avisa", async () => {
+    m.listarPagamentosContestados.mockResolvedValue({ items: [linha("a")], page: 0, size: 25, total: 25 });
+    render(<PagamentosContestados />);
+    await screen.findByTestId("contestado-a");
+    fireEvent.changeText(screen.getByTestId("loja"), "lua");
+    expect(screen.queryByTestId("filtro-so-desta-pagina")).toBeNull();
+  });
+
   it("lista vazia", async () => {
     m.listarPagamentosContestados.mockResolvedValue({ items: [], page: 0, size: 20, total: 0 });
     render(<PagamentosContestados />);

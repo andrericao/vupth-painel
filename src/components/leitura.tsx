@@ -182,3 +182,13 @@ export function Paginacao({
     </View>
   );
 }
+
+/** O filtro da tela olha só os itens carregados: com mais de uma página, diz isso em vez de deixar o “vazio” enganar. */
+export function AvisoDoFiltro({ ativo, total, tamanho }: { ativo: boolean; total: number; tamanho: number }) {
+  if (!ativo || total <= tamanho) return null;
+  return (
+    <Text testID="filtro-so-desta-pagina" className="text-vupth-textSecondary">
+      Filtro só desta página: passe as páginas para ver o resto.
+    </Text>
+  );
+}
