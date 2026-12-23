@@ -86,7 +86,7 @@ function Estorno({ c, onFeito }: { c: CobrancaAsaas; onFeito: (aviso: string) =>
       <View className="flex-row flex-wrap gap-2">
         <Botao
           testID={`confirmar-estorno-${c.payment_id}`}
-          titulo={`Confirmar: estornar ${reais(c.list_price)}`}
+          titulo={`Confirmar: estornar ${c.client_paid == null ? "o total pago" : formatarReais(c.client_paid)}`}
           tipo="perigo"
           carregando={ocupado}
           desabilitado={!motivo}
@@ -107,6 +107,7 @@ function Cobranca({ c, onFeito }: { c: CobrancaAsaas; onFeito: (aviso: string) =
           <Text className="font-heading text-vupth-textPrimary">{c.payment_id}</Text>
           <Text className="text-vupth-textSecondary">{[c.billing_type, c.status].filter(Boolean).join(" · ")}</Text>
         </View>
+        <Linha rotulo="Total pago" valor={reais(c.client_paid)} />
         <Linha rotulo="Preço de lista" valor={reais(c.list_price)} />
         <Linha rotulo="Cupom" valor={reais(c.coupon_discount)} />
         <Linha rotulo="Bônus" valor={reais(c.bonus)} />

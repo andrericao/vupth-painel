@@ -798,6 +798,19 @@ describe("Asaas", () => {
     expect(await screen.findByText(/Estornado: pay_1\. 1 multa\(s\) voltou a pendente/)).toBeTruthy();
   });
 
+  it.each([
+    ["com cupom", { list_price: 32.9, coupon_discount: 5, client_paid: 27.9 }, "Confirmar: estornar R$ 27,90"],
+    ["com multa", { list_price: 32.9, coupon_discount: 0, client_paid: 37.9 }, "Confirmar: estornar R$ 37,90"],
+    ["sem o total na resposta", { list_price: 32.9, client_paid: undefined }, "Confirmar: estornar o total pago"],
+  ])("o botão do estorno mostra o que o cliente pagou, não o preço de lista: %s", async (_caso, valores, titulo) => {
+    m.lerConexaoAsaas.mockResolvedValue({ connected: true, mode: "SANDBOX", configured: true });
+    m.lerRelatorioAsaas.mockResolvedValue({ payments: [{ ...c, attendance_id: "att-1", ...valores }], totals });
+    render(<Asaas />);
+    fireEvent.press(await screen.findByTestId("estornar-pay_1"));
+    expect(screen.getByText(titulo)).toBeTruthy();
+    expect(screen.queryByText("Confirmar: estornar R$ 32,90")).toBeNull();
+  });
+
   it("cancelar fecha o estorno sem chamar o servidor", async () => {
     m.lerConexaoAsaas.mockResolvedValue({ connected: true, mode: "SANDBOX", configured: true });
     m.lerRelatorioAsaas.mockResolvedValue({ payments: [{ ...c, attendance_id: "att-1" }], totals });
