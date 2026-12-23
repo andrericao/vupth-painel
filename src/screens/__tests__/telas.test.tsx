@@ -17,6 +17,10 @@ jest.mock("../../lib/auth", () => ({
   verificarCodigo: jest.fn(),
   concluirEntrada: jest.fn(),
 }));
+jest.mock("../../lib/admin", () => ({
+  ...jest.requireActual("../../lib/admin"),
+  lerSaldoDoApp: () => mockSaldo(),
+}));
 jest.mock("../../lib/campaigns", () => ({
   ...jest.requireActual("../../lib/campaigns"),
   listarCampanhas: jest.fn(),
@@ -28,6 +32,7 @@ jest.mock("../../lib/campaigns", () => ({
   encerrarCampanha: jest.fn(),
 }));
 
+const mockSaldo = jest.fn();
 const m = C as jest.Mocked<typeof C>;
 const entrarMock = auth.entrar as jest.Mock;
 const a = auth as unknown as Record<string, jest.Mock>;
@@ -51,6 +56,7 @@ const campanha = (x: Partial<Campaign> = {}): Campaign => ({
 beforeEach(() => {
   jest.clearAllMocks();
   a.etapaDoSegundoFator.mockResolvedValue("pronto");
+  mockSaldo.mockRejectedValue(new ApiError(403, "ADMIN_PERMISSION_DENIED", "x"));
 });
 
 describe("Entrar", () => {
@@ -482,6 +488,39 @@ describe("CampanhaForm", () => {
     fireEvent.press(screen.getByTestId("salvar"));
     expect(screen.getByText("Dê um nome à campanha.")).toBeTruthy();
     expect(m.criarCampanha).not.toHaveBeenCalled();
+  });
+
+  // DEC-312: sem recusa. O aviso aparece e a campanha pode ser criada do mesmo jeito.
+  it("avisa quando o saldo do app não cobre o cupom, some quando cobre e não impede de criar", async () => {
+    mockSaldo.mockResolvedValue({ owed_total: 0, pending_release_total: 0, beneficiaries: [], asaas_connected: true, app_balance: 100 });
+    m.criarCampanha.mockResolvedValue(campanha());
+    render(<CampanhaForm {...props} />);
+    expect(mockSaldo).not.toHaveBeenCalled();
+    fireEvent.changeText(screen.getByTestId("nome"), "Cupom");
+    fireEvent.changeText(screen.getByTestId("valor"), "1000");
+    fireEvent.changeText(screen.getByTestId("inicio"), "17102026");
+    fireEvent.changeText(screen.getByTestId("fim"), "31102026");
+    fireEvent.changeText(screen.getByTestId("limite"), "11");
+    expect(await screen.findByText(/O saldo do app \(R\$ 100,00\) não cobre o gasto máximo desta campanha \(R\$ 110,00\)/)).toBeTruthy();
+    expect(screen.getByText(/não desconta o que o app já deve às pessoas/)).toBeTruthy();
+    fireEvent.changeText(screen.getByTestId("limite"), "10");
+    expect(screen.queryByText(/não cobre o gasto máximo/)).toBeNull();
+    fireEvent.changeText(screen.getByTestId("limite"), "11");
+    expect(screen.getByText(/não cobre o gasto máximo/)).toBeTruthy();
+    fireEvent.press(screen.getByTestId("salvar"));
+    await waitFor(() => expect(m.criarCampanha).toHaveBeenCalledTimes(1));
+  });
+
+  it.each([
+    ["sem a permissão Dinheiro", () => mockSaldo.mockRejectedValue(new ApiError(403, "ADMIN_PERMISSION_DENIED", "x"))],
+    ["sem o Asaas ligado", () => mockSaldo.mockResolvedValue({ asaas_connected: false, beneficiaries: [] })],
+  ])("%s, nada é dito sobre o saldo", async (_, preparar) => {
+    preparar();
+    render(<CampanhaForm {...props} />);
+    fireEvent.changeText(screen.getByTestId("teto"), "50000");
+    await waitFor(() => expect(mockSaldo).toHaveBeenCalled());
+    expect(screen.queryByText(/saldo do app/)).toBeNull();
+    expect(screen.queryByText(/não tem a permissão/)).toBeNull();
   });
 
   it("link mostra os parâmetros da bonificação (DEC-73) e manda REFERRAL_BONUS", async () => {

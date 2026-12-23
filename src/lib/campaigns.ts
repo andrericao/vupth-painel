@@ -210,6 +210,19 @@ export function numero(texto: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+/**
+ * O máximo que o cupom pode custar ao app: o teto de gasto ou, com desconto em R$, valor × vagas que restam; com os dois,
+ * o menor. Nulo quando não dá para saber (sem teto e sem limite, desconto em %) e na bonificação, que não é cupom.
+ */
+export function gastoMaximo(f: Formulario, jaAceitaram = 0): number | null {
+  if (f.modo === "link") return null;
+  const valor = f.beneficio === "reais" ? numero(f.valor) : null;
+  const limite = numero(f.limite);
+  const porVagas = valor !== null && limite !== null ? valor * Math.max(0, limite - jaAceitaram) : null;
+  const custos = [numero(f.teto), porVagas].filter((x) => x !== null);
+  return custos.length ? Math.min(...custos) : null;
+}
+
 /** As mesmas regras do AdminCampaignService, para o erro aparecer no campo antes do 422. */
 export function validar(f: Formulario): Partial<Record<keyof Formulario, string>> {
   const erros: Partial<Record<keyof Formulario, string>> = {};
