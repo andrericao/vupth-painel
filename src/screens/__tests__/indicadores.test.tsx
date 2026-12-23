@@ -110,6 +110,20 @@ describe("Indicadores", () => {
     expect(screen.queryByTestId("numero-Voltou em 4 semanas")).toBeNull();
   });
 
+  it("apagar as datas volta aos últimos 30 dias, sem mandar período vazio", async () => {
+    render(<Indicadores hoje="2026-12-07" />);
+    await screen.findByTestId("numero-Take rate");
+    const trintaDias = m.lerOverviewDoPeriodo.mock.lastCall;
+    fireEvent.press(screen.getByText("7 dias"));
+    await screen.findByTestId("numero-Take rate");
+    fireEvent.changeText(screen.getByTestId("de"), "");
+    fireEvent.changeText(screen.getByTestId("ate"), "");
+    await screen.findByTestId("numero-Take rate");
+    expect(trintaDias).toEqual(["2026-11-08T00:00:00-03:00", "2026-12-08T00:00:00-03:00"]);
+    expect(m.lerOverviewDoPeriodo).toHaveBeenLastCalledWith(...trintaDias!);
+    expect(m.lerIndicadores).toHaveBeenLastCalledWith(...trintaDias!);
+  });
+
   it("a falha da janela anterior derruba só a receita; tentar de novo busca outra vez", async () => {
     m.lerFinanceiro.mockImplementation((from) =>
       from === antes.from ? Promise.reject(new Error("Sem rede")) : Promise.resolve(financeiro(400, 20, 8)),
