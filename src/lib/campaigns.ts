@@ -66,6 +66,8 @@ export type CampaignRequest = {
 } & Bonificacao<null>;
 
 export const listarCampanhas = () => api<Campaign[]>("/admin/campaigns");
+/** Da campanha inteira, sem seguir from/to. O Backend já soma em `others` o bairro com menos de 5 pessoas (DEC-113). */
+export type FunilPorBairro = { items: { neighborhood: string; city?: string; uf?: string; people: number }[]; others: number | null };
 export type Funil = {
   campaign_id: string;
   name: string;
@@ -78,6 +80,7 @@ export type Funil = {
   first_cut_done: number;
   redeemed: number;
   redeemers: { name: string; redeemed_at: string }[];
+  by_neighborhood?: FunilPorBairro;
 };
 export const lerFunil = (id: string) => api<Funil>(`/admin/campaigns/${id}/funnel`);
 /** GET /admin/campaigns/balance (CAMPAIGNS): generated = locked + to_pay + paid; prêmio de teste fica fora. */
