@@ -72,10 +72,10 @@ describe("Dívidas", () => {
   it("lê e muda a chave da dívida real, ligando e desligando", async () => {
     await admin.lerDividaReal();
     expect(ultima()).toEqual(["/admin/settings/debt"]);
-    await admin.mudarDividaReal(true);
-    expect(ultima()).toEqual(["/admin/settings/debt", { method: "PUT", body: { real: true } }]);
-    await admin.mudarDividaReal(false);
-    expect(ultima()).toEqual(["/admin/settings/debt", { method: "PUT", body: { real: false } }]);
+    await admin.mudarDividaReal(true, "123456");
+    expect(ultima()).toEqual(["/admin/settings/debt", { method: "PUT", body: { real: true, totp: "123456" } }]);
+    await admin.mudarDividaReal(false, "123456");
+    expect(ultima()).toEqual(["/admin/settings/debt", { method: "PUT", body: { real: false, totp: "123456" } }]);
   });
 });
 
@@ -129,10 +129,10 @@ describe("Dinheiro, Saldo e Asaas", () => {
   it("conexão do Asaas: lê, liga e desliga", async () => {
     await admin.lerConexaoAsaas();
     expect(ultima()).toEqual(["/admin/settings/asaas-connection"]);
-    await admin.ligarAsaas(true);
-    expect(ultima()).toEqual(["/admin/settings/asaas-connection", { method: "PUT", body: { connected: true } }]);
-    await admin.ligarAsaas(false);
-    expect(ultima()[1].body).toEqual({ connected: false });
+    await admin.ligarAsaas(true, "123456");
+    expect(ultima()).toEqual(["/admin/settings/asaas-connection", { method: "PUT", body: { connected: true, totp: "123456" } }]);
+    await admin.ligarAsaas(false, "123456");
+    expect(ultima()[1].body).toEqual({ connected: false, totp: "123456" });
   });
   it("relatório do sandbox do Asaas", async () => {
     await admin.lerRelatorioAsaas();
