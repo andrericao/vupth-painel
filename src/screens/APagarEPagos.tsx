@@ -25,6 +25,8 @@ function mensagemDoPagamento(e: unknown): string {
   if (e instanceof ApiError && e.code === "REFERRAL_NOTHING_TO_PAY") return "Não há mais nada em aberto para esta pessoa.";
   if (e instanceof ApiError && e.code === "PAYMENT_ALREADY_REVERSED") return "Este pagamento já foi estornado.";
   if (e instanceof ApiError && e.code === "PAYMENT_NOT_FOUND") return "Este pagamento não existe mais.";
+  if (e instanceof ApiError && e.code === "PAYOUT_UNCONFIRMED")
+    return "O Asaas não confirmou. Confira no Asaas pelo código do pagamento antes de pagar de novo.";
   return mensagemDe(e);
 }
 
