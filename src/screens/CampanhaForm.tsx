@@ -38,6 +38,9 @@ import {
 const DICA_BONIFICACAO =
   "Quanto cada corte concluído de quem veio pelo link vira prêmio. A porcentagem divide o prêmio entre o profissional e o dono; as duas somam 100%.";
 
+/** A medida do campo de valor; o link é sempre em reais. */
+const medida = (f: Pick<Formulario, "modo" | "beneficio">) => (f.modo === "link" ? "reais" : f.beneficio);
+
 type Props = { campanha?: Campaign; existentes?: ItemSimulado[]; hoje: string; onPronto: (c: Campaign) => void; onCancelar: () => void };
 
 /** Criar campanha → cupom ou link → os parâmetros (DEC-69, 73). Editar usa o mesmo formulário. */
@@ -48,6 +51,13 @@ export function CampanhaForm({ campanha, existentes = [], hoje, onPronto, onCanc
   const [enviando, setEnviando] = useState(false);
 
   const muda = <K extends keyof Formulario>(k: K) => (v: Formulario[K]) => setF((x) => ({ ...x, [k]: v }));
+
+  /** R$ 50,00 não é 50%: trocar a medida limpa o valor, para o número velho não valer na medida nova. */
+  const trocarMedida = (parte: Partial<Pick<Formulario, "modo" | "beneficio">>) =>
+    setF((x) => {
+      const novo = { ...x, ...parte };
+      return medida(novo) === medida(x) ? novo : { ...novo, valor: "" };
+    });
 
   async function salvar() {
     const e = validar(f);
@@ -80,7 +90,7 @@ export function CampanhaForm({ campanha, existentes = [], hoje, onPronto, onCanc
         <Pilulas<Modo>
           testID="modo"
           valor={f.modo}
-          onChange={muda("modo")}
+          onChange={(modo) => trocarMedida({ modo })}
           opcoes={[
             { valor: "cupom", rotulo: "Cupom" },
             { valor: "link", rotulo: "Link (bonificação)" },
@@ -150,7 +160,7 @@ export function CampanhaForm({ campanha, existentes = [], hoje, onPronto, onCanc
           <Pilulas<Beneficio>
             testID="beneficio"
             valor={f.beneficio}
-            onChange={muda("beneficio")}
+            onChange={(beneficio) => trocarMedida({ beneficio })}
             opcoes={[
               { valor: "reais", rotulo: "Desconto em R$" },
               { valor: "porcento", rotulo: "Desconto em %" },
