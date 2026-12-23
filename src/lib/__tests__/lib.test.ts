@@ -295,6 +295,31 @@ describe("format", () => {
   });
 });
 
+describe("fuso de quem vê (DEC-274)", () => {
+  const g = globalThis as { __FUSO_DO_TESTE__?: string };
+  afterEach(() => delete g.__FUSO_DO_TESTE__);
+
+  it.each([
+    ["America/Sao_Paulo", "15/10/2026, 23:30"],
+    ["America/Manaus", "15/10/2026, 22:30"],
+    ["Europe/Lisbon", "16/10/2026, 03:30"],
+  ])("em %s, o mesmo instante aparece como %s", (fuso, texto) => {
+    g.__FUSO_DO_TESTE__ = fuso;
+    expect(dataHora("2026-10-16T02:30:00Z")).toBe(texto);
+  });
+
+  it("o dia da campanha e o hoje dos filtros continuam os de São Paulo", () => {
+    g.__FUSO_DO_TESTE__ = "Europe/Lisbon";
+    expect(dataCurta("2026-10-16T02:30:00Z")).toBe("15/10");
+    expect(hojeSP(new Date("2026-10-16T02:30:00Z"))).toBe("2026-10-15");
+  });
+
+  it("no aplicativo, o fuso vem do aparelho", () => {
+    const { fusoDeQuemVe } = jest.requireActual<typeof import("../fuso")>("../fuso");
+    expect(fusoDeQuemVe()).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  });
+});
+
 describe("maisNovoPrimeiro", () => {
   it("ordena do mais novo ao mais antigo, sem mexer na lista; sem data vai para o fim", () => {
     const lista = [
