@@ -128,9 +128,13 @@ export function Dividas() {
                         carregando={ocupado}
                         onPress={() =>
                           agir(async () => {
-                            const r = await quitarDivida(d.professional_id);
-                            setAviso(`Quitado: ${formatarReais(r.settled_amount)}.`);
-                            lista.recarregar();
+                            try {
+                              const r = await quitarDivida(d.professional_id);
+                              setAviso(`Quitado: ${formatarReais(r.settled_amount)}.`);
+                            } finally {
+                              // Também na falha: o servidor pode ter gravado e só a resposta se perdeu.
+                              lista.recarregar();
+                            }
                           })
                         }
                       />

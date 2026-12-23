@@ -160,7 +160,9 @@ function AbaAPagar() {
   );
 }
 
-function LinhaPaga({ p, onEstornado, onErro }: { p: PagamentoFeito; onEstornado: () => void; onErro: (m: string) => void }) {
+type LinhaPagaProps = { p: PagamentoFeito; onEstornado: () => void; onErro: (m: string) => void; onFalhou: (e: unknown) => void };
+
+function LinhaPaga({ p, onEstornado, onErro, onFalhou }: LinhaPagaProps) {
   const [aberto, setAberto] = useState(false);
   const [motivo, setMotivo] = useState("");
   const [ocupado, setOcupado] = useState(false);
@@ -173,7 +175,7 @@ function LinhaPaga({ p, onEstornado, onErro }: { p: PagamentoFeito; onEstornado:
       await estornarPagamento(p.id, motivo);
       onEstornado();
     } catch (e) {
-      onErro(mensagemDoPagamento(e));
+      onFalhou(e);
       setOcupado(false);
     }
   }
@@ -266,6 +268,13 @@ function AbaPagos() {
             key={p.id}
             p={p}
             onErro={setErro}
+            // O servidor pode ter gravado e só a resposta se perdeu: a lista relida mostra o que valeu.
+            onFalhou={(e) => {
+              const jaFeito = e instanceof ApiError && e.code === "PAYMENT_ALREADY_REVERSED";
+              setAviso(jaFeito ? mensagemDoPagamento(e) : "");
+              setErro(jaFeito ? "" : mensagemDoPagamento(e));
+              r.recarregar();
+            }}
             onEstornado={() => {
               setAviso("Estornado: os prêmios voltaram ao a pagar.");
               r.recarregar();

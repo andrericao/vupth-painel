@@ -215,6 +215,7 @@ export function Barra({ fracao, testID }: { fracao: number; testID?: string }) {
 export function Aviso({ texto, tom = "erro" }: { texto: string; tom?: "erro" | "atencao" }) {
   return (
     <View
+      testID={`mensagem-${tom}`}
       accessible
       accessibilityRole="alert"
       className={`rounded-xl px-4 py-3 ${tom === "erro" ? "bg-vupth-dangerTint" : "bg-vupth-accentPeach"}`}
