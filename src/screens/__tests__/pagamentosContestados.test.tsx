@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 
 import * as A from "../../lib/admin";
+import { ApiError } from "../../lib/api";
 import { PagamentosContestados } from "../PagamentosContestados";
 
 jest.mock("../../lib/admin", () => ({
@@ -19,6 +20,8 @@ const linha = (id: string, extra: Partial<A.PagamentoContestado> = {}): A.Pagame
   test: false,
   ...extra,
 });
+
+beforeEach(() => jest.clearAllMocks());
 
 describe("PagamentosContestados", () => {
   it("lista do mais novo ao mais antigo, mostra aparelho, motivo e teste, e filtra por loja", async () => {
@@ -47,5 +50,56 @@ describe("PagamentosContestados", () => {
     m.listarPagamentosContestados.mockResolvedValue({ items: [], page: 0, size: 20, total: 0 });
     render(<PagamentosContestados />);
     expect(await screen.findByTestId("vazio")).toBeTruthy();
+  });
+
+  it("sem aparelho nem motivo, não sobra parêntese vazio nem a linha do motivo", async () => {
+    m.listarPagamentosContestados.mockResolvedValue({ items: [linha("a")], page: 0, size: 20, total: 1 });
+    render(<PagamentosContestados />);
+    expect(await screen.findByText(/^Marcado por Profissional · /)).toBeTruthy();
+    expect(screen.queryByText(/Motivo:/)).toBeNull();
+    expect(screen.queryByText("Teste")).toBeNull();
+  });
+
+  it("o filtro ignora maiúsculas e espaços, e limpar traz tudo de volta sem nova busca", async () => {
+    m.listarPagamentosContestados.mockResolvedValue({
+      items: [linha("sol"), linha("lua", { establishment_name: "Loja Lua" })],
+      page: 0,
+      size: 20,
+      total: 2,
+    });
+    render(<PagamentosContestados />);
+    await screen.findByTestId("contestado-sol");
+    fireEvent.changeText(screen.getByTestId("loja"), "  LUA ");
+    expect(screen.getByTestId("contestado-lua")).toBeTruthy();
+    expect(screen.queryByTestId("contestado-sol")).toBeNull();
+    fireEvent.changeText(screen.getByTestId("loja"), "");
+    expect(screen.getAllByTestId(/^contestado-/)).toHaveLength(2);
+    expect(m.listarPagamentosContestados).toHaveBeenCalledTimes(1);
+  });
+
+  it("Próxima busca a página seguinte", async () => {
+    m.listarPagamentosContestados.mockImplementation(async (pagina) => ({
+      items: [linha(`p${pagina}`)],
+      page: pagina ?? 0,
+      size: A.TAMANHO_PAGINA,
+      total: A.TAMANHO_PAGINA + 1,
+    }));
+    render(<PagamentosContestados />);
+    await screen.findByTestId("contestado-p0");
+    fireEvent.press(screen.getByTestId("proxima"));
+    expect(await screen.findByTestId("contestado-p1")).toBeTruthy();
+    expect(screen.queryByTestId("contestado-p0")).toBeNull();
+    expect(m.listarPagamentosContestados).toHaveBeenLastCalledWith(1);
+  });
+
+  it("sem permissão explica, não diz que está vazio e oferece tentar de novo", async () => {
+    m.listarPagamentosContestados
+      .mockRejectedValueOnce(new ApiError(403, "ADMIN_PERMISSION_DENIED", "x"))
+      .mockResolvedValueOnce({ items: [linha("a")], page: 0, size: 20, total: 1 });
+    render(<PagamentosContestados />);
+    expect(await screen.findByText(/não tem a permissão/)).toBeTruthy();
+    expect(screen.queryByTestId("vazio")).toBeNull();
+    fireEvent.press(screen.getByTestId("tentar"));
+    expect(await screen.findByTestId("contestado-a")).toBeTruthy();
   });
 });
