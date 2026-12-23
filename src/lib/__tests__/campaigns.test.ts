@@ -10,6 +10,7 @@ import {
   formularioDe,
   formularioVazio,
   listarCampanhas,
+  nomeDoEstado,
   numero,
   ocupacao,
   paraRequest,
@@ -297,5 +298,15 @@ describe("leitura", () => {
     expect(ocupacao(campanha())).toBeNull();
     expect(ocupacao(campanha({ max_redemptions: 4 }))).toBe(0.75);
     expect(ocupacao(campanha({ max_redemptions: 2 }))).toBe(1);
+  });
+
+  it.each([
+    ["uma vaga livre", { max_redemptions: 4 }, "No ar"],
+    ["todas as vagas usadas", { max_redemptions: 3 }, "Esgotada"],
+    ["sem limite de vagas", {}, "No ar"],
+    ["cheia, mas pausada", { max_redemptions: 3, status: "PAUSED" }, "Pausada"],
+    ["cheia e fora do prazo", { max_redemptions: 3, status: "ENDED" }, "Encerrada"],
+  ] as const)("estado da campanha: %s", (_, x, nome) => {
+    expect(nomeDoEstado(campanha({ redemptions: 3, status: "RUNNING", ...x }))).toBe(nome);
   });
 });

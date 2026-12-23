@@ -12,7 +12,7 @@ import {
   lerFunil,
   listarCampanhas,
   NOME_PUBLICO,
-  NOME_STATUS,
+  nomeDoEstado,
   ocupacao,
   pausarCampanha,
   retomarCampanha,
@@ -268,7 +268,7 @@ function LinhaCampanha({ c, nova, onEditar, onMudou, onErro }: LinhaProps) {
       <View className="flex-row flex-wrap items-center justify-between gap-2">
         <Text className="text-lg font-heading text-vupth-textPrimary">{c.name}</Text>
         {nova ? <Estado tom="ok" texto="Criada agora" /> : null}
-        <Estado tom={TOM[c.status]} texto={NOME_STATUS[c.status]} />
+        <Estado tom={nomeDoEstado(c) === "Esgotada" ? "atencao" : TOM[c.status]} texto={nomeDoEstado(c)} />
       </View>
       <Text className="text-vupth-textSecondary">
         {descreverBeneficio(c)} · {c.visibility === "PRIVATE" ? "Privada" : "Pública"} · {NOME_PUBLICO[c.audience ?? "TODOS"]} · {dataCurta(c.starts_at)} a {dataCurta(c.ends_at)}
