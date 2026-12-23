@@ -172,7 +172,7 @@ describe("renovação", () => {
 });
 
 describe("precisaRenovar", () => {
-  const base: Sessao = { accessToken: "P", refreshToken: "", nome: "", email: "", expiraEm: 0, renovavel: true };
+  const base: Sessao = { accessToken: "P", nome: "", email: "", expiraEm: 0, renovavel: true };
   it("só com sessão renovável, liberada e com refresh", () => {
     expect(precisaRenovar(null)).toBe(false);
     expect(precisaRenovar({ ...base, pendente: true, refreshDoPainel: "S" }, 0)).toBe(false);
@@ -216,6 +216,17 @@ describe("modo cookie", () => {
 });
 
 describe("sair", () => {
+  it("o refresh do login nunca fica no navegador, nem antes nem depois do código", async () => {
+    fetchMock.mockResolvedValueOnce(resposta(200, { ...admin, tokens: { access_token: "A", refresh_token: "refresh-do-login" } }));
+    await entrar("a@b.c", "x");
+    const guardado = () => JSON.stringify(Object.entries(sessionStorage)) + sessionStorage.getItem("vupth-painel:sessao");
+    expect(guardado()).toContain("a@b.c");
+    expect(guardado()).not.toContain("refresh-do-login");
+    fetchMock.mockResolvedValueOnce(resposta(200, comSessao));
+    await verificarCodigo("123456");
+    expect(guardado()).not.toContain("refresh-do-login");
+  });
+
   it("encerra a sessão do painel no Backend com o refresh e limpa", async () => {
     await entrouComCodigo();
     fetchMock.mockResolvedValueOnce(resposta(204));

@@ -23,7 +23,7 @@ const m = A as unknown as Record<string, jest.Mock>;
 const dado = { idle_minutes: 480, options: [60, 480, 1440, 10080, 43200], max_days: 30 };
 
 function logado(permissoes: string[]) {
-  salvarSessao({ accessToken: "P", refreshToken: "", nome: "Ana", email: "a@b.c" });
+  salvarSessao({ accessToken: "P", nome: "Ana", email: "a@b.c" });
   guardarPermissoes(permissoes);
 }
 

@@ -40,7 +40,7 @@ describe("config", () => {
 });
 
 describe("session", () => {
-  const base = { accessToken: "a", refreshToken: "r", nome: "André", email: "a@b.c" };
+  const base = { accessToken: "a", nome: "André", email: "a@b.c" };
 
   it("guarda por 15 minutos e expira", () => {
     salvarSessao(base, 1000);
@@ -87,7 +87,7 @@ describe("session", () => {
 
 describe("api", () => {
   it("manda o token, o corpo em JSON e devolve o JSON", async () => {
-    salvarSessao({ accessToken: "tok", refreshToken: "r", nome: "n", email: "e" });
+    salvarSessao({ accessToken: "tok", nome: "n", email: "e" });
     fetchMock.mockResolvedValue(resposta(200, { ok: 1 }));
     await expect(api("/x", { method: "POST", body: { a: 1 } })).resolves.toEqual({ ok: 1 });
     const [url, init] = fetchMock.mock.calls[0];
@@ -106,7 +106,7 @@ describe("api", () => {
   });
 
   it("auth: false não lê a sessão", async () => {
-    salvarSessao({ accessToken: "tok", refreshToken: "r", nome: "n", email: "e" });
+    salvarSessao({ accessToken: "tok", nome: "n", email: "e" });
     fetchMock.mockResolvedValue(resposta(200, "não é json"));
     await expect(api("/x", { auth: false })).resolves.toBeNull();
     expect(fetchMock.mock.calls[0][1].headers.Authorization).toBeUndefined();
@@ -120,7 +120,7 @@ describe("api", () => {
   });
 
   it("401 limpa a sessão e usa a mensagem padrão", async () => {
-    salvarSessao({ accessToken: "tok", refreshToken: "r", nome: "n", email: "e" });
+    salvarSessao({ accessToken: "tok", nome: "n", email: "e" });
     fetchMock.mockResolvedValue(resposta(401));
     const e = await api("/x").catch((x) => x);
     expect(e).toMatchObject({ status: 401, code: null, message: "Sua sessão acabou. Entre de novo." });
@@ -128,7 +128,7 @@ describe("api", () => {
   });
 
   it("401 sem auth não mexe na sessão", async () => {
-    salvarSessao({ accessToken: "tok", refreshToken: "r", nome: "n", email: "e" });
+    salvarSessao({ accessToken: "tok", nome: "n", email: "e" });
     fetchMock.mockResolvedValue(resposta(401, { code: 7 }));
     await api("/x", { auth: false }).catch(() => null);
     expect(lerSessao()).not.toBeNull();
@@ -163,7 +163,7 @@ describe("auth", () => {
   it("entrar guarda a sessão do admin", async () => {
     fetchMock.mockResolvedValue(resposta(200, ok([{ role_type: "ADMIN", is_active: true }])));
     const s = await entrar(" a@b.c ", "x");
-    expect(s).toMatchObject({ accessToken: "A", refreshToken: "R", nome: "André R", email: "a@b.c" });
+    expect(s).toMatchObject({ accessToken: "A", nome: "André R", email: "a@b.c" });
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ email: "a@b.c", password: "x" });
     sair();
     expect(lerSessao()).toBeNull();

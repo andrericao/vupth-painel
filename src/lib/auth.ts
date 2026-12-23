@@ -46,7 +46,7 @@ export async function entrar(email: string, senha: string): Promise<Sessao> {
   const nome = [resposta.user?.first_name, resposta.user?.last_name].filter(Boolean).join(" ");
   return salvarSessao({
     accessToken: cookie ? "" : (resposta.tokens?.access_token ?? ""),
-    refreshToken: cookie ? "" : (resposta.tokens?.refresh_token ?? ""),
+    // O refresh do login não é guardado: o Painel não o usa, e o /admin/auth/logout encerra também o login (DEC-488).
     nome: nome || email.trim(),
     email: resposta.user?.email ?? email.trim(),
     pendente: true,

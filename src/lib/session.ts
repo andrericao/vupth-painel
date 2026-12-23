@@ -5,7 +5,6 @@ const CHAVE = "vupth-painel:sessao";
 
 export type Sessao = {
   accessToken: string;
-  refreshToken: string;
   nome: string;
   email: string;
   expiraEm: number;
