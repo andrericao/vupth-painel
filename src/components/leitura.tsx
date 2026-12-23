@@ -160,6 +160,15 @@ export function Numero({
 }
 
 /** Anterior / Próxima de uma lista paginada (a página começa em 0). */
+/**
+ * A página a mostrar quando a atual ficou vazia porque o último item dela saiu (decidido, resolvido): a última que existe.
+ * Nulo quando não há o que mudar.
+ */
+export function paginaQueExiste(pagina: number, dado: { items: unknown[]; total: number } | undefined, tamanho: number): number | null {
+  if (!dado || pagina === 0 || dado.items.length) return null;
+  return Math.min(pagina - 1, Math.max(0, Math.ceil(dado.total / tamanho) - 1));
+}
+
 export function Paginacao({
   pagina,
   tamanho,

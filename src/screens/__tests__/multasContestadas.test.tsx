@@ -51,6 +51,28 @@ describe("Multas contestadas", () => {
     expect(m.listarMultasContestadas).toHaveBeenCalledTimes(2);
   });
 
+  it("decidir a única multa da última página volta para a página que existe", async () => {
+    let decidida = false;
+    m.listarMultasContestadas.mockImplementation(async (page) => {
+      const total = decidida ? 25 : 26;
+      if (page === 0) return { items: [multa("a", "2026-11-02T10:00:00-03:00")], page, size: 25, total };
+      return { items: decidida ? [] : [multa("z", "2026-11-01T10:00:00-03:00")], page, size: 25, total };
+    });
+    m.resolverMultaContestada.mockImplementation(async () => {
+      decidida = true;
+      return { id: "z", resolution: "VOID", resolved_at: "x" };
+    });
+    render(<MultasContestadas />);
+    await screen.findByTestId("multa-a");
+    fireEvent.press(screen.getByTestId("proxima"));
+    fireEvent.press(await screen.findByTestId("anular-z"));
+    fireEvent.press(screen.getByTestId("confirmar-z"));
+    expect(await screen.findByTestId("multa-a")).toBeTruthy();
+    expect(screen.getByText("Página 1 de 1 · 25 no total")).toBeTruthy();
+    expect(screen.getByText("Multa anulada.")).toBeTruthy();
+    expect(screen.queryByTestId("vazio")).toBeNull();
+  });
+
   it("manter envia UPHOLD e cancelar volta aos botões", async () => {
     m.resolverMultaContestada.mockResolvedValue({ id: "a", resolution: "UPHOLD", resolved_at: "x" });
     render(<MultasContestadas />);

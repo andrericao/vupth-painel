@@ -92,6 +92,25 @@ describe("Investigar", () => {
     expect(await screen.findByText("Esta ocorrência não existe mais.")).toBeTruthy();
   });
 
+  it("resolver a única da última página volta para a página que existe", async () => {
+    let feita = false;
+    m.listarInvestigar.mockImplementation(async ({ page }) => {
+      const items = page === 0 ? [aberta] : feita ? [] : [{ ...aberta, payment_id: "pg9" }];
+      return { ...periodo, page: page ?? 0, size: 25, total: feita ? 25 : 26, items };
+    });
+    m.resolverInvestigar.mockImplementation(async () => {
+      feita = true;
+      return { ...aberta, status: "RESOLVED" };
+    });
+    render(<Investigar hoje="2026-12-07" />);
+    await screen.findByTestId("ocorrencia-PAID_TWICE:pg1");
+    fireEvent.press(screen.getByTestId("proxima"));
+    fireEvent.press(await screen.findByTestId("resolver-PAID_TWICE:pg9"));
+    fireEvent.press(screen.getByTestId("confirmar-PAID_TWICE:pg9"));
+    expect(await screen.findByTestId("ocorrencia-PAID_TWICE:pg1")).toBeTruthy();
+    expect(screen.getByText("Página 1 de 1 · 25 no total")).toBeTruthy();
+  });
+
   it("avisa quando não há nada", async () => {
     m.listarInvestigar.mockResolvedValue(pagina([]));
     render(<Investigar hoje="2026-12-07" />);
