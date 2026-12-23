@@ -809,6 +809,22 @@ describe("Asaas", () => {
     expect(m.estornarAtendimento).not.toHaveBeenCalled();
   });
 
+  it("abre nos últimos 30 dias e busca de novo no período escolhido", async () => {
+    m.lerConexaoAsaas.mockResolvedValue({ connected: true, mode: "SANDBOX", configured: true });
+    m.lerRelatorioAsaas.mockResolvedValue({ payments: [c], totals });
+    render(<Asaas />);
+    await screen.findByTestId("cobranca-pay_1");
+    const dias = () => {
+      const [de, ate] = m.lerRelatorioAsaas.mock.lastCall as [string, string];
+      return (Date.parse(ate) - Date.parse(de)) / 86_400_000;
+    };
+    expect(dias()).toBe(30);
+    fireEvent.press(screen.getByTestId("atalho-hoje"));
+    await screen.findByTestId("cobranca-pay_1");
+    expect(m.lerRelatorioAsaas).toHaveBeenCalledTimes(2);
+    expect(dias()).toBe(1);
+  });
+
   it("desconectado, modo real e sem cobranças", async () => {
     m.lerConexaoAsaas.mockResolvedValue({ connected: false, mode: "REAL", configured: false });
     m.lerRelatorioAsaas.mockResolvedValue({ payments: [], totals });

@@ -137,6 +137,12 @@ describe("Dinheiro, Saldo e Asaas", () => {
   it("relatório do sandbox do Asaas", async () => {
     await admin.lerRelatorioAsaas();
     expect(ultima()).toEqual(["/admin/finance/asaas/sandbox/report"]);
+    await admin.lerRelatorioAsaas("2026-12-01T00:00:00-03:00", "2026-12-08T00:00:00-03:00");
+    const [url] = ultima() as [string];
+    expect(Object.fromEntries(new URLSearchParams(url.split("?")[1]))).toEqual({
+      from: "2026-12-01T00:00:00-03:00",
+      to: "2026-12-08T00:00:00-03:00",
+    });
   });
   it("estorno de atendimento aceita cada motivo do contrato", async () => {
     for (const reason of admin.MOTIVOS_ESTORNO) {
