@@ -12,6 +12,7 @@ import {
   type MotivoEstorno,
 } from "../lib/admin";
 import { formatarReais } from "../lib/format";
+import { lerSessao, PERMISSAO_DO_DONO } from "../lib/session";
 import { mensagemDe, useCarga } from "../lib/useCarga";
 
 const reais = (v?: number) => (v == null ? "—" : formatarReais(v));
@@ -41,13 +42,18 @@ export const AVISO_ESTORNO =
   "Devolve o valor total ao cliente, sem volta. A multa do cliente volta a ficar pendente e o cupom usado não volta.";
 const PAGA = ["RECEIVED", "CONFIRMED"];
 
+/** A rota do estorno é só do dono; sem a lista de permissões na sessão (Backend antigo), quem decide é o servidor. */
+function podeEstornar(): boolean {
+  return lerSessao()?.permissoes?.includes(PERMISSAO_DO_DONO) ?? true;
+}
+
 /** O botão de estorno de uma cobrança paga: motivo, aviso do que muda e confirmação. */
 function Estorno({ c, onFeito }: { c: CobrancaAsaas; onFeito: (aviso: string) => void }) {
   const [aberto, setAberto] = useState(false);
   const [motivo, setMotivo] = useState<MotivoEstorno | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
-  if (!c.attendance_id || !PAGA.includes(c.status ?? "")) return null;
+  if (!podeEstornar() || !c.attendance_id || !PAGA.includes(c.status ?? "")) return null;
   const id = c.attendance_id;
 
   async function estornar() {
