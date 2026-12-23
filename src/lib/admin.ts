@@ -152,6 +152,8 @@ export type CobrancaAsaas = {
   attendance_id?: string;
   billing_type?: string;
   status?: string;
+  /** O que o cliente pagou (lista − cupom + multa): é o que o estorno devolve. */
+  client_paid?: number;
   list_price?: number;
   coupon_discount?: number;
   bonus?: number;
