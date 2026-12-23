@@ -62,4 +62,10 @@ describe("tools/testes-ci.sh", () => {
       expect(ci).not.toMatch(passo);
     }
   });
+
+  it("o token do GitHub no CI só lê", () => {
+    const ci = ler(".github/workflows/ci.yml");
+    expect(ci).toMatch(/^permissions:\n {2}contents: read\n\n/m);
+    expect(ci).not.toMatch(/: write/);
+  });
 });
