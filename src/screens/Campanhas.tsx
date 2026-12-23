@@ -20,7 +20,7 @@ import {
   type CampaignStatus,
 } from "../lib/campaigns";
 import { gastam, itemDaCampanha } from "../lib/simulacao";
-import { dataCurta, formatarReais, maisNovoPrimeiro } from "../lib/format";
+import { dataComAno, dataCurta, formatarReais, maisNovoPrimeiro } from "../lib/format";
 import { BalancoDeCampanhas } from "./BalancoDeCampanhas";
 import { CampanhaForm } from "./CampanhaForm";
 
@@ -271,7 +271,7 @@ function LinhaCampanha({ c, nova, onEditar, onMudou, onErro }: LinhaProps) {
         <Estado tom={TOM[c.status]} texto={NOME_STATUS[c.status]} />
       </View>
       <Text className="text-vupth-textSecondary">
-        {descreverBeneficio(c)} · {c.visibility === "PRIVATE" ? "Privada" : "Pública"} · {NOME_PUBLICO[c.audience ?? "TODOS"]} · {dataCurta(c.starts_at)} a {dataCurta(c.ends_at)}
+        {descreverBeneficio(c)} · {c.visibility === "PRIVATE" ? "Privada" : "Pública"} · {NOME_PUBLICO[c.audience ?? "TODOS"]} · {dataComAno(c.starts_at)} a {dataComAno(c.ends_at)}
       </Text>
       {c.code ? <Codigo id={c.id} codigo={c.code} /> : null}
       {bonificacao ? <Text className="text-sm text-vupth-textSecondary">{bonificacao}</Text> : null}
