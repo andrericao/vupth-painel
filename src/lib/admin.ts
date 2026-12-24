@@ -342,6 +342,9 @@ export type Periodo = { from?: string; to?: string };
 /** DEC-404: só o ganho até domingo 23:59 (Brasília). A lista e os dois "pago" levam o mesmo corte, para marcar o valor mostrado. */
 const SEMANA_FECHADA = "?closed_week=true";
 export const listarAPagar = () => api<APagar[]>(`/admin/referrals/payouts${SEMANA_FECHADA}`);
+/** Os totais prontos do Backend (DEC-479): a tela mostra o mesmo valor que manda no expected_amount. */
+export type TotaisAPagar = { total: number; beneficiaries: { beneficiary_id: string; total: number }[] };
+export const totaisAPagar = () => api<TotaisAPagar>(`/admin/referrals/payouts/totals${SEMANA_FECHADA}`);
 export const listarPagamentosFeitos = (p: Periodo) => api<PagamentoFeito[]>(`/admin/referrals/payments${consulta(p)}`);
 export const resumirPagamentos = (p: Periodo) => api<ResumoDePagamento[]>(`/admin/referrals/payments/summary${consulta(p)}`);
 /** GET /admin/referrals/credits (FINANCE): prêmio a prêmio, do mais novo ao mais antigo, até LIMITE_DE_PREMIOS linhas, sem paginação. */
@@ -369,14 +372,14 @@ export type FiltroDePremios = Periodo & { status?: EstadoDoPremio; include_test?
 /** include_test só vai quando ligado: sem ele, o Backend deixa o prêmio de teste de fora. */
 export const listarPremios = ({ include_test, ...f }: FiltroDePremios) =>
   api<PremioLinha[]>(`/admin/referrals/credits${consulta({ ...f, include_test: include_test ? "true" : undefined })}`);
-type Pago = { paid_credits: number; paid_at: string };
-const corpoDaNota = (note: string) => (note.trim() ? { note: note.trim() } : {});
-/** Paga tudo de uma campanha da pessoa, pelo valor exato; a data é a do momento em que marca. */
-export const marcarCampanhaPaga = (campanha: string, pessoa: string, note: string) =>
-  api<Pago>(`/admin/referrals/payouts/${campanha}/${pessoa}/paid${SEMANA_FECHADA}`, { method: "POST", body: corpoDaNota(note) });
+type Pago = { paid_credits: number; paid_at: string; amount?: number };
+const corpoDoPago = (note: string, mostrado: number) => ({ ...(note.trim() ? { note: note.trim() } : {}), expected_amount: mostrado });
+/** Paga tudo de uma campanha da pessoa, pelo valor mostrado (409 PAYOUT_AMOUNT_CHANGED se o aberto mudou); a data é a do momento em que marca. */
+export const marcarCampanhaPaga = (campanha: string, pessoa: string, note: string, mostrado: number) =>
+  api<Pago>(`/admin/referrals/payouts/${campanha}/${pessoa}/paid${SEMANA_FECHADA}`, { method: "POST", body: corpoDoPago(note, mostrado) });
 /** Paga tudo da pessoa: o Backend grava uma linha por campanha, com a mesma nota. */
-export const marcarPessoaPaga = (pessoa: string, note: string) =>
-  api<Pago>(`/admin/referrals/payouts/${pessoa}/paid${SEMANA_FECHADA}`, { method: "POST", body: corpoDaNota(note) });
+export const marcarPessoaPaga = (pessoa: string, note: string, mostrado: number) =>
+  api<Pago>(`/admin/referrals/payouts/${pessoa}/paid${SEMANA_FECHADA}`, { method: "POST", body: corpoDoPago(note, mostrado) });
 /** Estorno de uma linha: os prêmios voltam ao a pagar. 409 PAYMENT_ALREADY_REVERSED, 404 PAYMENT_NOT_FOUND. */
 export const estornarPagamento = (id: string, reason: string) =>
   api<PagamentoFeito>(`/admin/referrals/payments/${id}/reverse`, { method: "POST", body: { reason: reason.trim() } });

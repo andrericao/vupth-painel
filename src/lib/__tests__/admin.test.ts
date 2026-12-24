@@ -27,10 +27,10 @@ describe("admin", () => {
   it("a pagar lista e paga só a semana fechada (DEC-404)", async () => {
     await listarAPagar();
     expect(chamar).toHaveBeenLastCalledWith("/admin/referrals/payouts?closed_week=true");
-    await marcarPessoaPaga("p1", "");
-    expect(chamar).toHaveBeenLastCalledWith("/admin/referrals/payouts/p1/paid?closed_week=true", { method: "POST", body: {} });
-    await marcarCampanhaPaga("c1", "p1", "E1");
-    expect(chamar).toHaveBeenLastCalledWith("/admin/referrals/payouts/c1/p1/paid?closed_week=true", { method: "POST", body: { note: "E1" } });
+    await marcarPessoaPaga("p1", "", 15);
+    expect(chamar).toHaveBeenLastCalledWith("/admin/referrals/payouts/p1/paid?closed_week=true", { method: "POST", body: { expected_amount: 15 } });
+    await marcarCampanhaPaga("c1", "p1", "E1", 10);
+    expect(chamar).toHaveBeenLastCalledWith("/admin/referrals/payouts/c1/p1/paid?closed_week=true", { method: "POST", body: { note: "E1", expected_amount: 10 } });
   });
 
   it("monta as consultas de leitura", async () => {

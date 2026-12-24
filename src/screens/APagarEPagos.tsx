@@ -11,8 +11,10 @@ import {
   marcarCampanhaPaga,
   marcarPessoaPaga,
   resumirPagamentos,
+  totaisAPagar,
   type APagar,
   type PagamentoFeito,
+  type TotaisAPagar,
 } from "../lib/admin";
 import { ApiError } from "../lib/api";
 import { dataHora, formatarReais } from "../lib/format";
@@ -30,29 +32,46 @@ function mensagemDoPagamento(e: unknown): string {
 
 type Pessoa = { id: string; nome: string; itens: APagar[]; total: number };
 
-function porPessoa(itens: APagar[]): Pessoa[] {
+/** Backend ainda sem a rota dos totais (404): soma na tela, como antes. */
+async function lerAPagar() {
+  const [itens, totais] = await Promise.all([
+    listarAPagar(),
+    totaisAPagar().catch((e: unknown): TotaisAPagar | null => {
+      if (e instanceof ApiError && e.status === 404) return null;
+      throw e;
+    }),
+  ]);
+  return { itens, totais };
+}
+
+const somar = (valores: number[]) => Math.round(valores.reduce((s, v) => s + v, 0) * 100) / 100;
+
+function porPessoa(itens: APagar[], totais: TotaisAPagar | null): Pessoa[] {
   const mapa = new Map<string, Pessoa>();
   for (const i of itens) {
     const nome = i.beneficiary_name ?? `Pessoa #${i.beneficiary_id.slice(0, 8)}`;
     const p = mapa.get(i.beneficiary_id) ?? { id: i.beneficiary_id, nome, itens: [], total: 0 };
     p.itens.push(i);
-    p.total += i.amount;
     mapa.set(i.beneficiary_id, p);
+  }
+  for (const p of mapa.values()) {
+    p.total = totais?.beneficiaries.find((b) => b.beneficiary_id === p.id)?.total ?? somar(p.itens.map((i) => i.amount));
   }
   return [...mapa.values()].sort((a, b) => b.total - a.total);
 }
 
 /** O que falta pagar, por profissional: paga uma campanha escolhida ou tudo da pessoa, sempre pelo valor exato. */
 function AbaAPagar() {
-  const lista = useCarga("a-pagar", listarAPagar);
+  const lista = useCarga("a-pagar", lerAPagar);
   const [escolha, setEscolha] = useState<{ pessoa: string; campanha?: string; valor: number } | null>(null);
   const [nota, setNota] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
 
-  const pessoas = porPessoa(lista.dado ?? []);
-  const total = pessoas.reduce((s, p) => s + p.total, 0);
+  const totais = lista.dado?.totais ?? null;
+  const pessoas = porPessoa(lista.dado?.itens ?? [], totais);
+  const total = totais?.total ?? somar(pessoas.map((p) => p.total));
 
   function escolher(pessoa: string, valor: number, campanha?: string) {
     setNota("");
@@ -65,9 +84,10 @@ function AbaAPagar() {
     setErro("");
     setAviso("");
     try {
-      if (escolha.campanha) await marcarCampanhaPaga(escolha.campanha, escolha.pessoa, nota);
-      else await marcarPessoaPaga(escolha.pessoa, nota);
-      setAviso(`Marcado como pago: ${formatarReais(escolha.valor)}.`);
+      const pago = escolha.campanha
+        ? await marcarCampanhaPaga(escolha.campanha, escolha.pessoa, nota, escolha.valor)
+        : await marcarPessoaPaga(escolha.pessoa, nota, escolha.valor);
+      setAviso(`Marcado como pago: ${formatarReais(pago.amount ?? escolha.valor)}.`);
     } catch (e) {
       setErro(mensagemDoPagamento(e));
     } finally {

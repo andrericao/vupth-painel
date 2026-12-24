@@ -8,6 +8,7 @@ import { APagarEPagos } from "../APagarEPagos";
 jest.mock("../../lib/admin", () => ({
   ...jest.requireActual("../../lib/admin"),
   listarAPagar: jest.fn(),
+  totaisAPagar: jest.fn(),
   listarPagamentosFeitos: jest.fn(),
   resumirPagamentos: jest.fn(),
   marcarCampanhaPaga: jest.fn(),
@@ -43,6 +44,7 @@ const pago = { paid_credits: 1, paid_at: "x" };
 
 beforeEach(() => {
   jest.clearAllMocks();
+  m.totaisAPagar.mockRejectedValue(new ApiError(404, null, "Não encontrado."));
   m.listarAPagar.mockResolvedValue([aberto("c1", 10), aberto("c2", 5)]);
   m.listarPagamentosFeitos.mockResolvedValue([linha("l1"), linha("l2", { reversed: true }), linha("l3", { type: "REVERSAL", reversal_of: "l2" })]);
   m.resumirPagamentos.mockResolvedValue([
@@ -68,7 +70,7 @@ describe("aba A pagar", () => {
     expect(m.marcarCampanhaPaga).not.toHaveBeenCalled();
     fireEvent.changeText(screen.getByTestId("nota-c1-p1"), "E123");
     fireEvent.press(screen.getByTestId("confirmar-c1-p1"));
-    await waitFor(() => expect(m.marcarCampanhaPaga).toHaveBeenCalledWith("c1", "p1", "E123"));
+    await waitFor(() => expect(m.marcarCampanhaPaga).toHaveBeenCalledWith("c1", "p1", "E123", 10));
     await waitFor(() => expect(m.listarAPagar).toHaveBeenCalledTimes(2));
   });
 
@@ -78,7 +80,7 @@ describe("aba A pagar", () => {
     await waitFor(() => expect(screen.getByTestId("pagar-tudo-p1")).toBeTruthy());
     fireEvent.press(screen.getByTestId("pagar-tudo-p1"));
     fireEvent.press(screen.getByTestId("confirmar-p1"));
-    await waitFor(() => expect(m.marcarPessoaPaga).toHaveBeenCalledWith("p1", ""));
+    await waitFor(() => expect(m.marcarPessoaPaga).toHaveBeenCalledWith("p1", "", 15));
     expect(m.marcarCampanhaPaga).not.toHaveBeenCalled();
   });
 
@@ -106,6 +108,40 @@ describe("aba A pagar", () => {
     m.listarAPagar.mockResolvedValue([]);
     render(<APagarEPagos />);
     await waitFor(() => expect(screen.getByTestId("vazio-a-pagar")).toBeTruthy());
+  });
+});
+
+describe("totais do Backend (DEC-479)", () => {
+  const totais = (total: number) => ({ total, beneficiaries: [{ beneficiary_id: "p1", total }] });
+
+  it("mostra o total pronto, manda o valor mostrado e anuncia o registrado", async () => {
+    m.totaisAPagar.mockResolvedValue(totais(15.01));
+    m.marcarPessoaPaga.mockResolvedValue({ ...pago, amount: 15.01 });
+    render(<APagarEPagos />);
+    await waitFor(() => expect(screen.getByTestId("pagar-tudo-p1")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("pagar-tudo-p1"));
+    fireEvent.press(screen.getByTestId("confirmar-p1"));
+    await waitFor(() => expect(m.marcarPessoaPaga).toHaveBeenCalledWith("p1", "", 15.01));
+    await waitFor(() => expect(screen.getByText(/Marcado como pago: .*15,01/)).toBeTruthy());
+  });
+
+  it("valor que mudou: mostra a mensagem do Backend, não marca e relê", async () => {
+    m.totaisAPagar.mockResolvedValue(totais(15));
+    m.marcarPessoaPaga.mockRejectedValue(new ApiError(409, "PAYOUT_AMOUNT_CHANGED", "O valor mudou."));
+    render(<APagarEPagos />);
+    await waitFor(() => expect(screen.getByTestId("pagar-tudo-p1")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("pagar-tudo-p1"));
+    fireEvent.press(screen.getByTestId("confirmar-p1"));
+    await waitFor(() => expect(screen.getByText("O valor mudou.")).toBeTruthy());
+    await waitFor(() => expect(m.totaisAPagar).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText(/Marcado como pago:/)).toBeNull();
+  });
+
+  it("outra falha dos totais aparece como erro, sem somar na tela", async () => {
+    m.totaisAPagar.mockRejectedValue(new ApiError(500, null, "Falhou."));
+    render(<APagarEPagos />);
+    await waitFor(() => expect(screen.getByText("Falhou.")).toBeTruthy());
+    expect(screen.queryByTestId("pessoa-p1")).toBeNull();
   });
 });
 

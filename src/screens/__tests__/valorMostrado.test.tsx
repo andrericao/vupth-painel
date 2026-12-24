@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 
 import * as A from "../../lib/admin";
+import { ApiError } from "../../lib/api";
 import * as C from "../../lib/campaigns";
 import { APagarEPagos } from "../APagarEPagos";
 import { BalancoDeCampanhas } from "../BalancoDeCampanhas";
@@ -16,6 +17,7 @@ jest.mock("../../lib/recursos", () => ({
 jest.mock("../../lib/admin", () => ({
   ...jest.requireActual("../../lib/admin"),
   listarAPagar: jest.fn(),
+  totaisAPagar: jest.fn(),
   listarPagamentosFeitos: jest.fn(),
   resumirPagamentos: jest.fn(),
   marcarCampanhaPaga: jest.fn(),
@@ -51,6 +53,7 @@ const numero = (rotulo: string) => within(screen.getByTestId(`numero-${rotulo}`)
 
 beforeEach(() => {
   jest.clearAllMocks();
+  m.totaisAPagar.mockRejectedValue(new ApiError(404, null, "Não encontrado."));
   m.lerConexaoAsaas.mockResolvedValue({ connected: true, mode: "sandbox", configured: true });
   m.lerDividaReal.mockResolvedValue({ real: true });
   m.listarPagamentosFeitos.mockResolvedValue([]);
