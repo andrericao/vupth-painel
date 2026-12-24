@@ -1,6 +1,7 @@
 import { api } from "./api";
 import { formatarReais } from "./format";
 import { brParaIso, isoParaBr, valorParaCampo } from "./mascaras";
+import { totalPronto } from "./totais";
 
 // Contrato do Backend: /admin/campaigns (campanha-pelo-painel, 8da79d0), só para o papel ADMIN.
 export type CampaignType = "REFERRAL_BONUS" | "FEE_WAIVER" | "DISCOUNT";
@@ -91,12 +92,16 @@ export type BalancoLinha = {
   to_pay: number;
   paid: number;
 };
-export function lerBalanco(f: { campaign_id?: string; from?: string; to?: string }) {
+type FiltroDoBalanco = { campaign_id?: string; from?: string; to?: string };
+function filtroDoBalanco(f: FiltroDoBalanco): string {
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(f)) if (v) q.set(k, v);
   const s = q.toString();
-  return api<BalancoLinha[]>(`/admin/campaigns/balance${s ? `?${s}` : ""}`);
+  return s ? `?${s}` : "";
 }
+export const lerBalanco = (f: FiltroDoBalanco) => api<BalancoLinha[]>(`/admin/campaigns/balance${filtroDoBalanco(f)}`);
+export type TotaisDoBalanco = Pick<BalancoLinha, "credits" | "generated" | "locked" | "to_pay" | "paid">;
+export const totaisDoBalanco = (f: FiltroDoBalanco) => totalPronto<TotaisDoBalanco>(`/admin/campaigns/balance/totals${filtroDoBalanco(f)}`);
 export const criarCampanha = (r: CampaignRequest) => api<Campaign>("/admin/campaigns", { method: "POST", body: r });
 export const editarCampanha = (id: string, r: CampaignRequest) =>
   api<Campaign>(`/admin/campaigns/${id}`, { method: "PUT", body: r });

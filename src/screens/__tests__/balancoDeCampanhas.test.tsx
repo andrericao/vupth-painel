@@ -6,6 +6,7 @@ import { BalancoDeCampanhas } from "../BalancoDeCampanhas";
 jest.mock("../../lib/campaigns", () => ({
   ...jest.requireActual("../../lib/campaigns"),
   lerBalanco: jest.fn(),
+  totaisDoBalanco: () => Promise.resolve(null),
 }));
 const m = C as jest.Mocked<typeof C>;
 

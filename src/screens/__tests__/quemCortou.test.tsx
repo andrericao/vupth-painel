@@ -8,6 +8,8 @@ jest.mock("../../lib/admin", () => ({
   ...jest.requireActual("../../lib/admin"),
   listarPremios: jest.fn(),
   listarPremiosPendentes: jest.fn(),
+  totalALiberar: () => Promise.resolve(null),
+  totalDosPremios: () => Promise.resolve(null),
 }));
 jest.mock("../../lib/format", () => ({ ...jest.requireActual("../../lib/format"), hojeSP: () => "2026-11-13" }));
 const m = A as jest.Mocked<typeof A>;

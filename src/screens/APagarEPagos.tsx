@@ -12,12 +12,14 @@ import {
   marcarPessoaPaga,
   resumirPagamentos,
   totaisAPagar,
+  totalDosPagamentos,
   type APagar,
   type PagamentoFeito,
   type TotaisAPagar,
 } from "../lib/admin";
 import { ApiError } from "../lib/api";
 import { dataHora, formatarReais } from "../lib/format";
+import { somar } from "../lib/totais";
 import { mensagemDe, useCarga } from "../lib/useCarga";
 
 export const DICA_MARCAR =
@@ -43,8 +45,6 @@ async function lerAPagar() {
   ]);
   return { itens, totais };
 }
-
-const somar = (valores: number[]) => Math.round(valores.reduce((s, v) => s + v, 0) * 100) / 100;
 
 function porPessoa(itens: APagar[], totais: TotaisAPagar | null): Pessoa[] {
   const mapa = new Map<string, Pessoa>();
@@ -250,12 +250,16 @@ function AbaPagos() {
   const [aviso, setAviso] = useState("");
 
   const r = useCarga(`pagos:${periodo.from ?? ""}:${periodo.to ?? ""}`, async () => {
-    const [linhas, resumo] = await Promise.all([listarPagamentosFeitos(periodo), resumirPagamentos(periodo)]);
-    return { linhas, resumo };
+    const [linhas, resumo, totais] = await Promise.all([
+      listarPagamentosFeitos(periodo),
+      resumirPagamentos(periodo),
+      totalDosPagamentos(periodo),
+    ]);
+    return { linhas, resumo, totais };
   });
 
   const pagos = (r.dado?.resumo ?? []).filter((x) => x.paid !== 0);
-  const total = pagos.reduce((s, x) => s + x.paid, 0);
+  const total = r.dado?.totais?.paid ?? somar(pagos.map((x) => x.paid));
 
   return (
     <>

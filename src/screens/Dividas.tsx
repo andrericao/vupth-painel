@@ -5,8 +5,9 @@ import { AvisoDeTaxas } from "../components/AvisoDeTaxas";
 import { Dica, Leitura, Numero, Titulo } from "../components/leitura";
 import { DetalheDaDivida } from "../components/DetalheDaDivida";
 import { Aviso, Botao, Cartao, Estado } from "../components/ui";
-import { listarDividas, lerDividaReal, mudarDividaReal, quitarDivida } from "../lib/admin";
+import { listarDividas, lerDividaReal, mudarDividaReal, quitarDivida, totalDasDividas } from "../lib/admin";
 import { formatarReais } from "../lib/format";
+import { somar } from "../lib/totais";
 import { mensagemDe, useCarga } from "../lib/useCarga";
 
 export const DICA_INTERRUPTOR =
@@ -14,10 +15,15 @@ export const DICA_INTERRUPTOR =
 export const DICA_QUITAR =
   "Quita só a dívida real em aberto, depois que o profissional pagou o valor ao app por Pix. As simuladas não entram.";
 
+async function lerDividas() {
+  const [itens, totais] = await Promise.all([listarDividas(), totalDasDividas()]);
+  return { itens, totais };
+}
+
 /** Dívidas por fora: o interruptor real/teste, o que cada profissional deve e a quitação. */
 export function Dividas() {
   const flag = useCarga("divida-real", lerDividaReal);
-  const lista = useCarga("dividas", listarDividas);
+  const lista = useCarga("dividas", lerDividas);
   const [confirmarFlag, setConfirmarFlag] = useState(false);
   const [confirmarQuitar, setConfirmarQuitar] = useState<string | null>(null);
   const [aberto, setAberto] = useState<string | null>(null);
@@ -41,10 +47,10 @@ export function Dividas() {
   }
 
   const real = flag.dado?.real ?? false;
-  const itens = lista.dado ?? [];
-  const reais = itens.filter((d) => !d.simulated);
-  const totalReal = reais.reduce((s, d) => s + d.amount, 0);
-  const totalSimulado = itens.filter((d) => d.simulated).reduce((s, d) => s + d.amount, 0);
+  const itens = lista.dado?.itens ?? [];
+  const totais = lista.dado?.totais;
+  const totalReal = totais?.real ?? somar(itens.filter((d) => !d.simulated).map((d) => d.amount));
+  const totalSimulado = totais?.simulated ?? somar(itens.filter((d) => d.simulated).map((d) => d.amount));
 
   return (
     <View className="gap-5">

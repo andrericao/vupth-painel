@@ -27,8 +27,12 @@ jest.mock("../../lib/admin", () => ({
   lerConexaoAsaas: jest.fn(),
   listarPremios: jest.fn(),
   listarPremiosPendentes: jest.fn(),
+  totalALiberar: () => Promise.resolve(null),
+  totalDasDividas: () => Promise.resolve(null),
+  totalDosPagamentos: () => Promise.resolve(null),
+  totalDosPremios: () => Promise.resolve(null),
 }));
-jest.mock("../../lib/campaigns", () => ({ ...jest.requireActual("../../lib/campaigns"), lerBalanco: jest.fn() }));
+jest.mock("../../lib/campaigns", () => ({ ...jest.requireActual("../../lib/campaigns"), lerBalanco: jest.fn(), totaisDoBalanco: () => Promise.resolve(null) }));
 const m = A as jest.Mocked<typeof A>;
 const c = C as jest.Mocked<typeof C>;
 
