@@ -82,6 +82,18 @@ describe("Investigar", () => {
     await waitFor(() => expect(m.listarInvestigar).toHaveBeenCalledTimes(2));
   });
 
+  it("a nota de uma ocorrência não vai junto com outra", async () => {
+    m.listarInvestigar.mockResolvedValue(pagina([aberta, { ...aberta, payment_id: "pg9" }]));
+    m.resolverInvestigar.mockResolvedValue({ ...aberta, status: "RESOLVED" });
+    render(<Investigar hoje="2026-12-07" />);
+    fireEvent.press(await screen.findByTestId("resolver-PAID_TWICE:pg1"));
+    fireEvent.changeText(screen.getByTestId("nota-PAID_TWICE:pg1"), "falei com a Ana");
+    fireEvent.press(screen.getByTestId("resolver-PAID_TWICE:pg9"));
+    expect(screen.getByTestId("nota-PAID_TWICE:pg9").props.value).toBe("");
+    fireEvent.press(screen.getByTestId("confirmar-PAID_TWICE:pg9"));
+    await waitFor(() => expect(m.resolverInvestigar).toHaveBeenCalledWith("PAID_TWICE", "pg9", ""));
+  });
+
   it("cancela a marcação e avisa quando a ocorrência não existe mais", async () => {
     m.listarInvestigar.mockResolvedValue(pagina([aberta]));
     m.resolverInvestigar.mockRejectedValue(new ApiError(404, "INVESTIGATION_NOT_FOUND", "x"));

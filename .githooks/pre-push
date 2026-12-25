@@ -26,8 +26,8 @@ LOGS=.logs-teste
 mkdir -p "$LOGS"
 SAIDA=$(mktemp)
 CODIGO=$(mktemp)
-# DEC-33: os testes sao pesados — esperam a vez na trava da maquina (um pesado por vez).
-if [ -z "$VUPTH_TRAVA" ]; then TRAVA="flock /tmp/vupth-maestro.lock"; else TRAVA=""; fi
+# DEC-480: os testes do PC esperam a trava do PC (um por vez); o Maestro no celular tem a propria.
+if [ -z "$VUPTH_TRAVA" ]; then TRAVA="flock /tmp/vupth-pc.lock"; else TRAVA=""; fi
 # Com set -e, a falha encerraria o bloco antes de gravar o codigo: o "|| RC_=$?" a segura.
 { RC_=0; $TRAVA sh "$TESTES" 2>&1 || RC_=$?; echo "$RC_" > "$CODIGO"; } | tee "$SAIDA"
 RC=$(cat "$CODIGO")

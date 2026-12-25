@@ -230,7 +230,8 @@ export type ParteDaDivida = { total: number; penalty_amount: number; app_amount:
 export type DetalheDaDivida = { professional_id: string; real: ParteDaDivida; simulated: ParteDaDivida };
 export const lerDetalheDaDivida = (professionalId: string) => api<DetalheDaDivida>(`/admin/debts/${professionalId}`);
 export const lerDividaReal = () => api<{ real: boolean }>("/admin/settings/debt");
-export const mudarDividaReal = (real: boolean) => api<{ real: boolean }>("/admin/settings/debt", { method: "PUT", body: { real } });
+/** As duas chaves de dinheiro são só do dono e levam o código do segundo fator (DEC-187, DEC-345). */
+export const mudarDividaReal = (real: boolean, totp: string) => api<{ real: boolean }>("/admin/settings/debt", { method: "PUT", body: { real, totp } });
 export const listarDividas = () => api<DividaLinha[]>("/admin/debts");
 export const quitarDivida = (professionalId: string) =>
   api<{ settled_amount: number }>(`/admin/debts/${professionalId}/settle`, { method: "POST" });
@@ -255,8 +256,8 @@ export const confirmarPagamentoDeMulta = (id: string) =>
   api<PagamentoDeMulta>(`/admin/penalty-payments/${id}/paid`, { method: "POST" });
 export const lerSaldoDoApp = () => api<SaldoDoApp>("/admin/finance/app-balance");
 export const lerConexaoAsaas = () => api<ConexaoAsaas>("/admin/settings/asaas-connection");
-export const ligarAsaas = (connected: boolean) =>
-  api<ConexaoAsaas>("/admin/settings/asaas-connection", { method: "PUT", body: { connected } });
+export const ligarAsaas = (connected: boolean, totp: string) =>
+  api<ConexaoAsaas>("/admin/settings/asaas-connection", { method: "PUT", body: { connected, totp } });
 export const lerValorMinimo = () => api<{ min_price: number }>("/admin/settings/service-min-price");
 export const mudarValorMinimo = (min_price: number) =>
   api<{ min_price: number }>("/admin/settings/service-min-price", { method: "PUT", body: { min_price } });

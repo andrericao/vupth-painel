@@ -194,6 +194,13 @@ function LinhaUsuario({
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
 
+  /** Abrir começa sempre pelas permissões gravadas: marca que não foi salva não fica guardada para o próximo Salvar. */
+  function abrirOuFechar() {
+    setPermissoes(u.permissions);
+    setAviso(null);
+    setEditando((v) => !v);
+  }
+
   async function salvar() {
     if (!permissoes.length) {
       setAviso("Marque pelo menos uma tela.");
@@ -240,7 +247,7 @@ function LinhaUsuario({
         </View>
         {u.owner ? null : (
           <View className="flex-row gap-2">
-            <Botao testID={`editar-${u.id}`} titulo="Mudar acessos" tipo="secundario" onPress={() => setEditando((v) => !v)} />
+            <Botao testID={`editar-${u.id}`} titulo="Mudar acessos" tipo="secundario" onPress={abrirOuFechar} />
             {confirmar ? (
               <Botao testID={`confirmar-${u.id}`} titulo="Confirmar" tipo="perigo" onPress={revogar} carregando={ocupado} />
             ) : (

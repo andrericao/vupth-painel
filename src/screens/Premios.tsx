@@ -4,6 +4,7 @@ import { Text, View } from "react-native";
 import { Dica, Leitura, Numero, Titulo } from "../components/leitura";
 import { Aviso, Botao, Cartao, Pilulas } from "../components/ui";
 import { liberarPremio, listarPremiosPendentes, totalALiberar } from "../lib/admin";
+import { ApiError } from "../lib/api";
 import { formatarReais } from "../lib/format";
 import { somar } from "../lib/totais";
 import { mensagemDe, useCarga } from "../lib/useCarga";
@@ -56,12 +57,14 @@ function ALiberar() {
     try {
       const r = await liberarPremio(campaignId, beneficiaryId);
       setAviso(`Liberado: ${r.released_credits} ${r.released_credits === 1 ? "prêmio" : "prêmios"}.`);
-      lista.recarregar();
     } catch (e) {
-      setErro(mensagemDe(e));
+      if (e instanceof ApiError && e.code === "REFERRAL_NOTHING_TO_RELEASE") setAviso("Este prêmio já foi liberado.");
+      else setErro(mensagemDe(e));
     } finally {
       setOcupado(false);
       setConfirmar(null);
+      // Também na falha: o servidor pode ter gravado e só a resposta se perdeu.
+      lista.recarregar();
     }
   }
 
