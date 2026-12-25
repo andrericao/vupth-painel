@@ -214,7 +214,9 @@ describe("Suporte", () => {
     expect(screen.getByTestId("texto-1")).toBeTruthy();
     fireEvent.press(screen.getByTestId("msg-1"));
     expect(screen.queryByTestId("texto-1")).toBeNull();
+    expect(screen.queryByTestId("filtro-so-desta-pagina")).toBeNull();
     fireEvent.press(screen.getByText("Conta"));
+    expect(screen.getByTestId("filtro-so-desta-pagina")).toBeTruthy();
     expect(screen.queryByText("Assunto 1")).toBeNull();
     expect(screen.getByText("Sem assunto")).toBeTruthy();
     fireEvent.press(screen.getByText("Pagamento"));
@@ -236,7 +238,7 @@ describe("Suporte", () => {
     fireEvent.press(screen.getByText("Pagamento"));
     m.listarSuporte.mockResolvedValueOnce(pagina([msg("2", "Conta")], 40));
     fireEvent.press(screen.getByTestId("proxima"));
-    expect(await screen.findByText("Nenhuma mensagem nesta categoria.")).toBeTruthy();
+    expect(await screen.findByText("Nenhuma mensagem desta categoria nesta página.")).toBeTruthy();
     m.listarSuporte.mockRejectedValueOnce(new ApiError(403, "ADMIN_PERMISSION_DENIED", "negado"));
     fireEvent.press(screen.getByTestId("anterior"));
     expect(await screen.findByText(/não tem a permissão/)).toBeTruthy();
