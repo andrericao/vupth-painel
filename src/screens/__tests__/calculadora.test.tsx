@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen, within } from "@testing-library/react-native";
 
 import { Calculadora } from "../Calculadora";
 
@@ -43,6 +43,40 @@ describe("Calculadora", () => {
     expect(screen.queryByText(/Digite a cotação/)).toBeNull();
     fireEvent.press(screen.getByTestId("custo-tirar-1"));
     expect(screen.queryByTestId("custo-1")).toBeNull();
+  });
+
+  it("custo anual divide por 12, e o único, pelos meses digitados", () => {
+    render(<Calculadora />);
+    fireEvent.press(screen.getByTestId("custo-adicionar"));
+    fireEvent.changeText(screen.getByTestId("custo-valor-1"), "120000");
+    fireEvent.press(screen.getByTestId("custo-periodo-1-anual"));
+    expect(screen.getByTestId("custo-mes-1")).toHaveTextContent("R$ 100,00/mês");
+    fireEvent.press(screen.getByTestId("custo-periodo-1-unica"));
+    fireEvent.changeText(screen.getByTestId("meses"), "6");
+    expect(screen.getByTestId("custo-mes-1")).toHaveTextContent("R$ 200,00/mês");
+    expect(within(screen.getByTestId("numero-Custo por mês")).getByText("R$ 200,00")).toBeTruthy();
+  });
+
+  it("desconto em % conta sobre o preço médio e diz quantos serviços a mais", () => {
+    render(<Calculadora />);
+    fireEvent.press(screen.getByTestId("custo-adicionar"));
+    fireEvent.changeText(screen.getByTestId("custo-valor-1"), "10000");
+    fireEvent.changeText(screen.getByTestId("preco"), "5000");
+    fireEvent.changeText(screen.getByTestId("desconto"), "1");
+    expect(within(screen.getByTestId("numero-Ganho com desconto")).getByText("R$ 0,50")).toBeTruthy();
+    expect(within(screen.getByTestId("numero-Novo equilíbrio")).getByText("200 serviços")).toBeTruthy();
+    expect(within(screen.getByTestId("numero-A mais por mês")).getByText("100 serviços")).toBeTruthy();
+  });
+
+  it("fidelidade em %: 20% de um corte de R$ 50 é R$ 10, o mesmo que digitar R$ 10,00", () => {
+    render(<Calculadora />);
+    fireEvent.changeText(screen.getByTestId("fid-v"), "5000");
+    fireEvent.press(screen.getByTestId("fid-tipo-porcento"));
+    fireEvent.changeText(screen.getByTestId("fid-y"), "20");
+    expect(screen.getByText("R$ 10,00 (20,0% de um corte)")).toBeTruthy();
+    expect(within(screen.getByTestId("numero-Saldo por ciclo")).getByText("R$ 0,00")).toBeTruthy();
+    expect(screen.getByText("10 cortes")).toBeTruthy();
+    expect(within(screen.getByTestId("numero-Até o próximo desconto")).getByText("—")).toBeTruthy();
   });
 
   it.each([
