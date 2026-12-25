@@ -107,6 +107,24 @@ describe("Acessos", () => {
     expect(screen.queryByTestId("salvar-u1")).toBeNull();
   });
 
+  it("fechar sem salvar descarta as marcas e o aviso: abrir de novo mostra o que está gravado", async () => {
+    m.mudarPermissoes.mockResolvedValue({ ...ana, permissions: ["USERS", "AUDIT"] });
+    render(<Acessos />);
+    await screen.findByText("Ana");
+    fireEvent.press(screen.getByTestId("editar-u1"));
+    fireEvent.press(screen.getByTestId("perm-u1-USERS"));
+    fireEvent.press(screen.getByTestId("salvar-u1"));
+    expect(screen.getByText("Marque pelo menos uma tela.")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("perm-u1-FINANCE"));
+    fireEvent.press(screen.getByTestId("editar-u1"));
+    expect(screen.queryByTestId("salvar-u1")).toBeNull();
+    fireEvent.press(screen.getByTestId("editar-u1"));
+    expect(screen.queryByText("Marque pelo menos uma tela.")).toBeNull();
+    fireEvent.press(screen.getByTestId("perm-u1-AUDIT"));
+    fireEvent.press(screen.getByTestId("salvar-u1"));
+    await waitFor(() => expect(m.mudarPermissoes).toHaveBeenCalledWith("u1", ["USERS", "AUDIT"]));
+  });
+
   it("não salva sem nenhuma tela, e mostra o erro do Backend", async () => {
     render(<Acessos />);
     await screen.findByText("Ana");

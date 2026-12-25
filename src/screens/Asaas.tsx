@@ -12,6 +12,7 @@ import {
   type CobrancaAsaas,
   type MotivoEstorno,
 } from "../lib/admin";
+import { ApiError } from "../lib/api";
 import { formatarReais } from "../lib/format";
 import { mensagemDe, useCarga } from "../lib/useCarga";
 
@@ -21,6 +22,8 @@ async function ler(from?: string, to?: string) {
   const [conexao, relatorio] = await Promise.all([lerConexaoAsaas(), lerRelatorioAsaas(from, to)]);
   return { conexao, relatorio };
 }
+
+type CobrancaProps = { c: CobrancaAsaas; onFeito: (aviso: string) => void; onErro: (erro: unknown) => void };
 
 function Linha({ rotulo, valor }: { rotulo: string; valor: string }) {
   return (
@@ -43,25 +46,23 @@ export const AVISO_ESTORNO =
 const PAGA = ["RECEIVED", "CONFIRMED"];
 
 /** O botão de estorno de uma cobrança paga: motivo, aviso do que muda e confirmação. */
-function Estorno({ c, onFeito }: { c: CobrancaAsaas; onFeito: (aviso: string) => void }) {
+function Estorno({ c, onFeito, onErro }: CobrancaProps) {
   const [aberto, setAberto] = useState(false);
   const [motivo, setMotivo] = useState<MotivoEstorno | null>(null);
   const [ocupado, setOcupado] = useState(false);
-  const [erro, setErro] = useState("");
   if (!c.attendance_id || !PAGA.includes(c.status ?? "")) return null;
   const id = c.attendance_id;
 
   async function estornar() {
     if (!motivo) return;
     setOcupado(true);
-    setErro("");
     try {
       const r = await estornarAtendimento(id, motivo);
       onFeito(
         `Estornado: ${c.payment_id}.${r.penalties_released ? ` ${r.penalties_released} multa(s) voltou a pendente.` : ""}`,
       );
     } catch (e) {
-      setErro(mensagemDe(e));
+      onErro(e);
       setOcupado(false);
     }
   }
@@ -75,7 +76,6 @@ function Estorno({ c, onFeito }: { c: CobrancaAsaas; onFeito: (aviso: string) =>
   }
   return (
     <View className="gap-2">
-      {erro ? <Aviso texto={erro} /> : null}
       <Text className="text-vupth-textPrimary">Motivo do estorno</Text>
       <Pilulas
         testID={`motivo-${c.payment_id}`}
@@ -99,7 +99,7 @@ function Estorno({ c, onFeito }: { c: CobrancaAsaas; onFeito: (aviso: string) =>
   );
 }
 
-function Cobranca({ c, onFeito }: { c: CobrancaAsaas; onFeito: (aviso: string) => void }) {
+function Cobranca({ c, onFeito, onErro }: CobrancaProps) {
   const diferente = (c.difference_cents ?? 0) !== 0;
   return (
     <Cartao>
@@ -123,7 +123,7 @@ function Cobranca({ c, onFeito }: { c: CobrancaAsaas; onFeito: (aviso: string) =
           </View>
         ) : null}
         {c.note ? <Text className="text-xs text-vupth-textSecondary">{c.note}</Text> : null}
-        <Estorno c={c} onFeito={onFeito} />
+        <Estorno c={c} onFeito={onFeito} onErro={onErro} />
       </View>
     </Cartao>
   );
@@ -135,6 +135,7 @@ export function Asaas() {
   const { from, to } = filtro.periodo;
   const carga = useCarga(`asaas:${from ?? ""}:${to ?? ""}`, () => ler(from, to));
   const [aviso, setAviso] = useState("");
+  const [erro, setErro] = useState("");
   const d = carga.dado;
   const t = d?.relatorio.totals;
 
@@ -143,6 +144,7 @@ export function Asaas() {
       <Titulo titulo="Asaas" resumo="A conexão com o Asaas e para onde vai cada centavo das cobranças." />
       <CamposDePeriodo p={filtro} />
       {aviso ? <Aviso tom="atencao" texto={aviso} /> : null}
+      {erro ? <Aviso texto={erro} /> : null}
       <Leitura carregando={carga.carregando} erro={carga.erro} onTentar={carga.recarregar}>
         {d && t ? (
           <>
@@ -167,7 +169,15 @@ export function Asaas() {
                 key={c.payment_id}
                 c={c}
                 onFeito={(a) => {
+                  setErro("");
                   setAviso(a);
+                  carga.recarregar();
+                }}
+                // O servidor pode ter gravado e só a resposta se perdeu: a cobrança relida mostra o que valeu.
+                onErro={(e) => {
+                  const jaFeito = e instanceof ApiError && e.code === "ALREADY_REFUNDED";
+                  setAviso(jaFeito ? "Este atendimento já foi estornado." : "");
+                  setErro(jaFeito ? "" : mensagemDe(e));
                   carga.recarregar();
                 }}
               />

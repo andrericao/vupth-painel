@@ -102,6 +102,23 @@ describe("aba A pagar", () => {
     await waitFor(() => expect(screen.getByText("Não há mais nada em aberto para esta pessoa.")).toBeTruthy());
   });
 
+  it.each([
+    ["uma campanha", "pagar-c1-p1", "confirmar-c1-p1", "marcarCampanhaPaga"],
+    ["tudo da pessoa", "pagar-tudo-p1", "confirmar-p1", "marcarPessoaPaga"],
+  ] as const)("o Asaas não confirmou o repasse (%s): manda conferir antes de pagar de novo e relê a lista", async (_, abrir, confirmar, rota) => {
+    m[rota].mockImplementation(() => {
+      m.listarAPagar.mockResolvedValue([]);
+      return Promise.reject(new ApiError(502, "PAYOUT_UNCONFIRMED", "x"));
+    });
+    render(<APagarEPagos />);
+    fireEvent.press(await screen.findByTestId(abrir));
+    fireEvent.press(screen.getByTestId(confirmar));
+    expect(await screen.findByTestId("vazio-a-pagar")).toBeTruthy();
+    expect(screen.getByText("O Asaas não confirmou. Confira no Asaas pelo código do pagamento antes de pagar de novo.")).toBeTruthy();
+    expect(screen.queryByText(/Marcado como pago/)).toBeNull();
+    expect(m[rota]).toHaveBeenCalledTimes(1);
+  });
+
   it("sem nada a pagar mostra o vazio", async () => {
     m.listarAPagar.mockResolvedValue([]);
     render(<APagarEPagos />);

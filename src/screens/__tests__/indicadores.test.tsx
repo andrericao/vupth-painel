@@ -124,6 +124,32 @@ describe("Indicadores", () => {
     expect(m.lerIndicadores).toHaveBeenLastCalledWith(...trintaDias!);
   });
 
+  it("só com a permissão Dinheiro (o Backend nega o overview e o atendimento), a receita aparece com a comparação", async () => {
+    const negado = new ApiError(403, "ADMIN_PERMISSION_DENIED", "x");
+    m.lerOverviewDoPeriodo.mockRejectedValue(negado);
+    m.lerIndicadores.mockRejectedValue(negado);
+    m.lerFinanceiro.mockImplementation((from) =>
+      Promise.resolve(Date.parse(from!) === Date.parse(antes.from) ? financeiro(200, 8, 5) : financeiro(400, 20, 8)),
+    );
+    render(<Indicadores hoje="2026-12-07" />);
+    const ticket = within(await screen.findByTestId("numero-Ticket médio"));
+    expect(ticket.getByText("R$ 50,00")).toBeTruthy();
+    expect(ticket.getByText("+10 vs. período anterior")).toBeTruthy();
+    const [de, ate] = m.lerFinanceiro.mock.lastCall as [string, string];
+    expect([Date.parse(de), Date.parse(ate)]).toEqual([Date.parse(antes.from), Date.parse(antes.to)]);
+    expect(screen.getByTestId("numero-Atendimentos concluídos")).toBeTruthy();
+    expect(screen.queryByTestId("numero-Taxa de conclusão")).toBeNull();
+    expect(screen.queryByTestId("numero-Cadastros novos")).toBeNull();
+    expect(screen.getAllByText("Esta conta não tem a permissão para ver esta tela.")).toHaveLength(1);
+  });
+
+  it("outra falha do overview continua aparecendo, sem receita pela metade", async () => {
+    m.lerOverviewDoPeriodo.mockRejectedValue(new Error("Sem rede"));
+    render(<Indicadores hoje="2026-12-07" />);
+    expect(await screen.findByText("Sem rede")).toBeTruthy();
+    expect(screen.queryByTestId("numero-Ticket médio")).toBeNull();
+  });
+
   it("a falha da janela anterior derruba só a receita; tentar de novo busca outra vez", async () => {
     m.lerFinanceiro.mockImplementation((from) =>
       from === antes.from ? Promise.reject(new Error("Sem rede")) : Promise.resolve(financeiro(400, 20, 8)),
