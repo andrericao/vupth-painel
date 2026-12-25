@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { Leitura, Paginacao, Titulo } from "../components/leitura";
+import { Leitura, Paginacao, paginaQueExiste, Titulo } from "../components/leitura";
 import { Aviso, Botao, Cartao, Estado } from "../components/ui";
 import { listarMultasContestadas, resolverMultaContestada, TAMANHO_PAGINA, type DecisaoDeMulta } from "../lib/admin";
 import { ApiError } from "../lib/api";
@@ -21,6 +21,8 @@ const TEXTO: Record<DecisaoDeMulta, string> = { UPHOLD: "Manter multa", VOID: "A
 export function MultasContestadas() {
   const [pagina, setPagina] = useState(0);
   const r = useCarga(`multas-contestadas:${pagina}`, () => listarMultasContestadas(pagina));
+  const existente = paginaQueExiste(pagina, r.dado, TAMANHO_PAGINA);
+  if (existente !== null) setPagina(existente);
   const [escolha, setEscolha] = useState<{ id: string; decisao: DecisaoDeMulta } | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
