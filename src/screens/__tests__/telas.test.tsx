@@ -401,6 +401,18 @@ describe("Campanhas", () => {
     expect(await screen.findByText("A campanha ja terminou; crie outra.")).toBeTruthy();
   });
 
+  it("a ação seguinte que dá certo apaga o erro antigo, e nada diz que o funil espera o Backend", async () => {
+    m.listarCampanhas.mockResolvedValue([campanha()]);
+    m.pausarCampanha.mockRejectedValueOnce(new Error("Sem rede")).mockResolvedValueOnce(campanha({ status: "PAUSED" }));
+    render(<Campanhas hoje="2026-10-16" />);
+    fireEvent.press(await screen.findByTestId("pausar-c1"));
+    expect(await screen.findByText("Sem rede")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("pausar-c1"));
+    expect(await screen.findByTestId("retomar-c1")).toBeTruthy();
+    expect(screen.queryByText("Sem rede")).toBeNull();
+    expect(screen.queryByText(/Espera o Backend/)).toBeNull();
+  });
+
   it("criar volta para a lista com a nova no topo; editar troca a linha", async () => {
     m.listarCampanhas.mockResolvedValue([campanha()]);
     m.criarCampanha.mockResolvedValue(campanha({ id: "n1", name: "Nova" }));
