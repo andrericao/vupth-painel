@@ -13,7 +13,7 @@ const m = A as jest.Mocked<typeof A>;
 
 beforeEach(() => {
   sessionStorage.clear();
-  salvarSessao({ accessToken: "P", refreshToken: "", nome: "Ana", email: "a@b.c" });
+  salvarSessao({ accessToken: "P", nome: "Ana", email: "a@b.c" });
   m.lerConexaoAsaas.mockResolvedValue({ connected: true, mode: "SANDBOX", configured: true });
   m.lerRelatorioAsaas.mockResolvedValue({
     payments: [{ payment_id: "pay_1", attendance_id: "att-1", status: "RECEIVED", list_price: 30 }],
