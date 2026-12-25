@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import { ApiError } from "../../lib/api";
 import * as A from "../../lib/admin";
@@ -39,6 +39,19 @@ beforeEach(() => {
 });
 
 describe("Dinheiro", () => {
+  it("a resposta atrasada do agrupamento antigo não troca o número da tela", async () => {
+    const pedidos: Record<string, (r: RelatorioLucro) => void> = {};
+    buscar.mockImplementation((agrupar: string) => new Promise((ok) => (pedidos[agrupar] = ok)));
+    render(<Dinheiro hoje="2026-10-18" />);
+    fireEvent.press(screen.getByTestId("agrupar-month"));
+    const doMes = linha({ key: "2026-10", attendances: 9 });
+    await act(async () => pedidos.month(relatorio({ group_by: "month", items: [doMes], totals: doMes })));
+    expect(screen.getAllByText("9 atendimentos")).toHaveLength(2);
+    await act(async () => pedidos.day(relatorio()));
+    expect(screen.getAllByText("9 atendimentos")).toHaveLength(2);
+    expect(screen.queryByText("2 atendimentos")).toBeNull();
+  });
+
   it("mostra o total e cada dia com corte, multa e lucro", async () => {
     buscar.mockResolvedValue(relatorio());
     render(<Dinheiro hoje="2026-10-18" />);

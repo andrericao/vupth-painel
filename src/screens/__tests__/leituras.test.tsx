@@ -812,6 +812,38 @@ describe("Asaas", () => {
     expect(screen.getByText("Diferença: 5 centavo(s)")).toBeTruthy();
   });
 
+  it("cada linha da cobrança mostra o seu valor; sem atendimento, os valores ficam em traço", async () => {
+    const linhas = {
+      "Preço de lista": ["list_price", 31.01, "R$ 31,01"],
+      Cupom: ["coupon_discount", 2.02, "R$ 2,02"],
+      Bônus: ["bonus", 3.03, "R$ 3,03"],
+      "Profissional quer receber": ["professional_planned", 24.04, "R$ 24,04"],
+      "Taxa real do Asaas": ["asaas_fee_real", 1.05, "R$ 1,05"],
+      "Taxa cobrada no preço": ["fee_charged_in_price", 1.96, "R$ 1,96"],
+      "Sobra da taxa": ["fee_leftover", 0.97, "R$ 0,97"],
+      "Parte líquida do app": ["app_net", 4.08, "R$ 4,08"],
+    } as const;
+    const valores = Object.fromEntries(Object.values(linhas).map(([campo, valor]) => [campo, valor]));
+    m.lerConexaoAsaas.mockResolvedValue({ connected: true, mode: "SANDBOX", configured: true });
+    m.lerRelatorioAsaas.mockResolvedValue({
+      payments: [{ payment_id: "pay_1", attendance_id: "att-1", status: "RECEIVED", ...valores }, { payment_id: "pay_2", note: "Sem atendimento" }],
+      totals,
+    });
+    render(<Asaas />);
+    await screen.findByTestId("cobranca-pay_1");
+    // O texto logo depois do rótulo, na ordem da tela, é o valor daquela linha.
+    const valorDe = (id: string, rotulo: string) => {
+      const textos = within(screen.getByTestId(`cobranca-${id}`)).getAllByText(/./).map((t) => t.props.children);
+      return textos[textos.indexOf(rotulo) + 1];
+    };
+    for (const [rotulo, [, , texto]] of Object.entries(linhas)) {
+      expect([rotulo, valorDe("pay_1", rotulo)]).toEqual([rotulo, texto]);
+      expect([rotulo, valorDe("pay_2", rotulo)]).toEqual([rotulo, "—"]);
+    }
+    expect(screen.getByText("Sem atendimento")).toBeTruthy();
+    expect(screen.queryByTestId("estornar-pay_2")).toBeNull();
+  });
+
   it("estorna a cobrança paga: motivo, aviso, confirmação; mostra o erro do servidor", async () => {
     const paga = { ...c, attendance_id: "att-1", list_price: 30 };
     m.lerConexaoAsaas.mockResolvedValue({ connected: true, mode: "SANDBOX", configured: true });
@@ -968,5 +1000,8 @@ describe("Configurações", () => {
     fireEvent.changeText(await screen.findByTestId("campo-minimo"), "8");
     fireEvent.press(screen.getByTestId("salvar-minimo"));
     await waitFor(() => expect(m.mudarValorMinimo).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("falhou")).toBeTruthy();
+    expect(screen.queryByText(/Valor mínimo salvo/)).toBeNull();
+    expect(screen.getByTestId("campo-minimo").props.value).toBe("8");
   });
 });

@@ -163,6 +163,28 @@ describe("aba Pagos", () => {
     await waitFor(() => expect(screen.getByText("Este pagamento já foi estornado.")).toBeTruthy());
   });
 
+  it.each([
+    ["que não existe mais", new ApiError(404, "PAYMENT_NOT_FOUND", "x"), "Este pagamento não existe mais."],
+    ["sem conexão", new Error("Sem conexão"), "Sem conexão"],
+  ])("estorno %s mostra o erro", async (_, erro, texto) => {
+    m.estornarPagamento.mockRejectedValue(erro);
+    await abrir();
+    fireEvent.press(screen.getByTestId("estornar-l1"));
+    fireEvent.changeText(screen.getByTestId("motivo-l1"), "Pix devolvido");
+    fireEvent.press(screen.getByTestId("confirmar-estorno-l1"));
+    expect(await screen.findByText(texto)).toBeTruthy();
+    expect(m.estornarPagamento).toHaveBeenCalledWith("l1", "Pix devolvido");
+  });
+
+  it("cancelar o estorno volta ao botão sem chamar o servidor", async () => {
+    await abrir();
+    fireEvent.press(screen.getByTestId("estornar-l1"));
+    fireEvent.changeText(screen.getByTestId("motivo-l1"), "Pix devolvido");
+    fireEvent.press(screen.getByTestId("cancelar-estorno-l1"));
+    expect(screen.getByTestId("estornar-l1")).toBeTruthy();
+    expect(m.estornarPagamento).not.toHaveBeenCalled();
+  });
+
   it("o período filtra as duas consultas e data errada avisa sem filtrar", async () => {
     await abrir();
     fireEvent.changeText(screen.getByTestId("de"), "01112026");
