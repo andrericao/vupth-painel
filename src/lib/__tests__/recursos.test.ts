@@ -13,10 +13,10 @@ describe("recursos", () => {
   it("monta as rotas; o PUT leva a regra inteira, o motivo e o código", async () => {
     await listarRecursos();
     expect(chamar).toHaveBeenLastCalledWith("/admin/app-features");
-    await lerHistoricoDoRecurso("asaas_split");
-    expect(chamar).toHaveBeenLastCalledWith("/admin/app-features/asaas_split/history");
-    await salvarRecurso("asaas_split", { ...regra, enabled: true }, " teste ", " 123456 ");
-    expect(chamar).toHaveBeenLastCalledWith("/admin/app-features/asaas_split", {
+    await lerHistoricoDoRecurso("recurso_base");
+    expect(chamar).toHaveBeenLastCalledWith("/admin/app-features/recurso_base/history");
+    await salvarRecurso("recurso_base", { ...regra, enabled: true }, " teste ", " 123456 ");
+    expect(chamar).toHaveBeenLastCalledWith("/admin/app-features/recurso_base", {
       method: "PUT",
       body: { enabled: true, percent: 0, profiles: [], regions: [], accounts: [], reason: "teste", totp: "123456" },
     });
