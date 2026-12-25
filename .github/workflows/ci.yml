@@ -23,6 +23,10 @@ concurrency:
 # DEC-276 + DEC-206 (repositorio privado, minutos contam): o teste e' no PR (lint, tsc, jest com
 # cobertura, expo-doctor e o build). O push na dev e na main vem do merge de um PR ja verde, entao
 # ali o CI so faz o que o PR nao faz: o build web que antecede o deploy.
+# O CI so le o codigo: o token do GitHub nao pode escrever nada.
+permissions:
+  contents: read
+
 jobs:
   lint-and-test:
     runs-on: ubuntu-latest
