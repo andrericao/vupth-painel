@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
 
+import { ConfirmarComCodigo } from "../components/ConfirmarComCodigo";
 import { Dica, Leitura, Titulo } from "../components/leitura";
 import { Aviso, Botao, Campo, Cartao, Estado, Pilulas } from "../components/ui";
 import { ligarAsaas, lerConexaoAsaas, lerValorMinimo, mudarValorMinimo } from "../lib/admin";
 import { ApiError } from "../lib/api";
 import { lerDuracaoDaSessao, lerSegundoFator, mudarDuracaoDaSessao, rotuloDaDuracao } from "../lib/auth";
-import { lerSessao, PERMISSAO_DO_DONO } from "../lib/session";
+import { ehODono, lerSessao, PERMISSAO_DO_DONO } from "../lib/session";
 import { dataCurta, formatarReais } from "../lib/format";
 import { mensagemDe, useCarga } from "../lib/useCarga";
 import { SegundoFator } from "./SegundoFator";
@@ -170,7 +171,6 @@ export function Configuracoes({ onIrAcessos }: { onIrAcessos?: () => void }) {
       setErro(mensagemDe(e));
     } finally {
       setOcupado(false);
-      setConfirmar(false);
     }
   }
 
@@ -205,25 +205,24 @@ export function Configuracoes({ onIrAcessos }: { onIrAcessos?: () => void }) {
             <Aviso tom="atencao" texto={ligado ? AVISO_DESLIGAR_REAL : AVISO_LIGAR_REAL} />
           ) : null}
           {confirmar ? (
-            <View className="flex-row flex-wrap gap-2">
-              <Botao
-                testID="confirmar-asaas"
-                titulo={ligado ? "Confirmar: desligar o Asaas" : "Confirmar: ligar o Asaas"}
-                tipo="perigo"
-                carregando={ocupado}
-                onPress={() =>
-                  agir(async () => {
-                    await ligarAsaas(!ligado);
-                    conexao.recarregar();
-                  })
-                }
-              />
-              <Botao testID="cancelar-asaas" titulo="Cancelar" tipo="secundario" onPress={() => setConfirmar(false)} />
-            </View>
-          ) : (
+            <ConfirmarComCodigo
+              id="asaas"
+              titulo={ligado ? "Confirmar: desligar o Asaas" : "Confirmar: ligar o Asaas"}
+              onConfirmar={async (codigo) => {
+                await ligarAsaas(!ligado, codigo);
+                setConfirmar(false);
+                conexao.recarregar();
+              }}
+              onCancelar={() => setConfirmar(false)}
+            />
+          ) : ehODono() ? (
             <View className="flex-row">
               <Botao testID="mudar-asaas" titulo={ligado ? "Desligar" : "Ligar"} tipo="secundario" onPress={() => setConfirmar(true)} />
             </View>
+          ) : (
+            <Text testID="so-o-dono-asaas" className="text-vupth-textSecondary">
+              Só o dono liga ou desliga.
+            </Text>
           )}
         </Cartao>
       </Leitura>

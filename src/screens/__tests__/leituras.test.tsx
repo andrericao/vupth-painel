@@ -392,14 +392,16 @@ describe("Dívidas por fora", () => {
     expect(m.mudarDividaReal).not.toHaveBeenCalled();
     fireEvent.press(screen.getByTestId("mudar-flag"));
     expect(screen.getByTestId("aviso-flag")).toHaveTextContent(/passam a ser reais/);
+    fireEvent.changeText(screen.getByTestId("codigo-flag"), " 123456 ");
     fireEvent.press(screen.getByTestId("confirmar-flag"));
-    await waitFor(() => expect(m.mudarDividaReal).toHaveBeenCalledWith(true));
+    await waitFor(() => expect(m.mudarDividaReal).toHaveBeenCalledWith(true, "123456"));
     expect(await screen.findByText("Reais")).toBeTruthy();
     fireEvent.press(screen.getByTestId("mudar-flag"));
     expect(screen.getByTestId("aviso-flag")).toHaveTextContent(/Voltar as dívidas novas para teste/);
     m.mudarDividaReal.mockResolvedValueOnce({ real: false });
+    fireEvent.changeText(screen.getByTestId("codigo-flag"), " 123456 ");
     fireEvent.press(screen.getByTestId("confirmar-flag"));
-    await waitFor(() => expect(m.mudarDividaReal).toHaveBeenLastCalledWith(false));
+    await waitFor(() => expect(m.mudarDividaReal).toHaveBeenLastCalledWith(false, "123456"));
   });
 
   it("erro ao quitar aparece na tela", async () => {
@@ -868,8 +870,9 @@ describe("Configurações", () => {
     expect(screen.getByText(/chave do Asaas não está configurada/)).toBeTruthy();
     fireEvent.press(screen.getByTestId("mudar-asaas"));
     expect(m.ligarAsaas).not.toHaveBeenCalled();
+    fireEvent.changeText(screen.getByTestId("codigo-asaas"), " 123456 ");
     fireEvent.press(screen.getByTestId("confirmar-asaas"));
-    await waitFor(() => expect(m.ligarAsaas).toHaveBeenCalledWith(true));
+    await waitFor(() => expect(m.ligarAsaas).toHaveBeenCalledWith(true, "123456"));
     expect(await screen.findByText("Ligado")).toBeTruthy();
   });
 
