@@ -466,6 +466,14 @@ describe("Campanhas", () => {
     expect(screen.queryByTestId("codigo")).toBeNull();
   });
 
+  it("duas edições da mesma campanha se distinguem pelo ano nas datas (DEC-504)", async () => {
+    const edicao = (id: string, ano: number) => campanha({ id, starts_at: `${ano}-12-01T03:00:00Z`, ends_at: `${ano + 1}-02-01T02:59:59Z` });
+    m.listarCampanhas.mockResolvedValue([edicao("c1", 2025), edicao("c2", 2026)]);
+    render(<Campanhas hoje="2026-10-16" />);
+    expect(await screen.findByText(/01\/12\/25 a 31\/01\/26/)).toBeTruthy();
+    expect(screen.getByText(/01\/12\/26 a 31\/01\/27/)).toBeTruthy();
+  });
+
   it("se a lista ainda não veio, criar funciona igual", async () => {
     m.listarCampanhas.mockReturnValue(new Promise(() => {}));
     m.criarCampanha.mockResolvedValue(campanha({ id: "n1", name: "Nova" }));

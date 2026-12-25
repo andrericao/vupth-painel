@@ -53,3 +53,8 @@ export function periodoSP(de: string | null, ate: string | null): { from?: strin
     to: seguinte ? `${seguinte}T00:00:00-03:00` : undefined,
   };
 }
+
+/** O dia com o ano, em São Paulo: "01/12/26" (DEC-504, para distinguir as edições da mesma campanha). */
+export function dataComAno(iso: string): string {
+  return new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit", timeZone: FUSO }).format(new Date(iso));
+}
