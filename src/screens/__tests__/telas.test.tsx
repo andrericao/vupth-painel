@@ -443,6 +443,13 @@ describe("Campanhas", () => {
     expect(m.editarCampanha).toHaveBeenCalledWith("c1", expect.objectContaining({ name: "Lançamento" }));
   }, 20000);
 
+  it("com todas as vagas usadas aparece Esgotada, não No ar", async () => {
+    m.listarCampanhas.mockResolvedValue([campanha({ redemptions: 50 }), campanha({ id: "c2", name: "Outra", redemptions: 49 })]);
+    render(<Campanhas hoje="2026-10-16" />);
+    expect(within(await screen.findByTestId("campanha-c1")).getByText("Esgotada")).toBeTruthy();
+    expect(within(screen.getByTestId("campanha-c2")).getByText("No ar")).toBeTruthy();
+  });
+
   it("campanha de desconto escolhe valor com ou sem taxa; taxa zero e link não mostram a escolha", async () => {
     m.listarCampanhas.mockResolvedValue([]);
     m.criarCampanha.mockResolvedValue(campanha({ id: "n1", name: "Nova" }));

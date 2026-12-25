@@ -345,6 +345,11 @@ export function ocupacao(c: Campaign): number | null {
   return Math.min(1, c.redemptions / c.max_redemptions);
 }
 
+/** DEC-124: sem vaga é “Esgotada”; fora do prazo é “Encerrada” (o Backend já manda ENDED). Pausada continua pausada. */
+export function nomeDoEstado(c: Campaign): string {
+  return c.status === "RUNNING" && ocupacao(c) === 1 ? "Esgotada" : NOME_STATUS[c.status];
+}
+
 /** 1 = segunda … 7 = domingo (o dia da semanal no Backend). */
 export const DIA_DA_SEMANA = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"];
 
