@@ -81,4 +81,51 @@ describe("Multas contestadas", () => {
     render(<MultasContestadas />);
     await waitFor(() => expect(screen.getByTestId("vazio")).toBeTruthy());
   });
+
+  it("mostra da contestação mais nova à mais antiga, com o tipo em português", async () => {
+    render(<MultasContestadas />);
+    await waitFor(() => expect(screen.getByTestId("multa-a")).toBeTruthy());
+    expect(screen.getAllByTestId(/^multa-/).map((n) => n.props.testID)).toEqual(["multa-b", "multa-a"]);
+    expect(screen.queryByText(/NO_SHOW/)).toBeNull();
+  });
+
+  it("sem loja mostra só o cliente", async () => {
+    m.listarMultasContestadas.mockResolvedValue({
+      items: [multa("a", "2026-11-02T10:00:00-03:00", { establishment_name: undefined })],
+      page: 0,
+      size: 20,
+      total: 1,
+    });
+    render(<MultasContestadas />);
+    await waitFor(() => expect(screen.getByText("Ana")).toBeTruthy());
+  });
+
+  it("escolher outra multa troca a confirmação: só uma fica aberta", async () => {
+    render(<MultasContestadas />);
+    await waitFor(() => expect(screen.getByTestId("anular-a")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("anular-a"));
+    fireEvent.press(screen.getByTestId("manter-b"));
+    expect(screen.queryByTestId("confirmar-a")).toBeNull();
+    expect(screen.getByText("Confirmar: manter multa")).toBeTruthy();
+    expect(m.resolverMultaContestada).not.toHaveBeenCalled();
+  });
+
+  it("falha genérica mostra a mensagem, não diz que anulou e volta aos botões", async () => {
+    m.resolverMultaContestada.mockRejectedValue(new Error("Falha no servidor"));
+    render(<MultasContestadas />);
+    await waitFor(() => expect(screen.getByTestId("anular-a")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("anular-a"));
+    fireEvent.press(screen.getByTestId("confirmar-a"));
+    await waitFor(() => expect(screen.getByText("Falha no servidor")).toBeTruthy());
+    expect(screen.queryByText("Multa anulada.")).toBeNull();
+    await waitFor(() => expect(screen.getByTestId("anular-a")).toBeTruthy());
+  });
+
+  it("a lista que falha oferece tentar de novo", async () => {
+    m.listarMultasContestadas.mockRejectedValueOnce(new Error("Sem rede"));
+    render(<MultasContestadas />);
+    await waitFor(() => expect(screen.getByText("Sem rede")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("tentar"));
+    await waitFor(() => expect(screen.getByTestId("multa-a")).toBeTruthy());
+  });
 });

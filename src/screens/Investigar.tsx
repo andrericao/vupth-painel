@@ -48,6 +48,12 @@ export function Investigar({ hoje }: { hoje?: string }) {
   );
   const chave = (o: OcorrenciaInvestigar) => `${o.type}:${o.payment_id}`;
 
+  /** A nota é de uma ocorrência só: abrir outra começa em branco. */
+  function abrir(o: OcorrenciaInvestigar) {
+    setNota("");
+    setMarcando(chave(o));
+  }
+
   async function resolver(o: OcorrenciaInvestigar) {
     setOcupado(true);
     setErro("");
@@ -146,7 +152,7 @@ export function Investigar({ hoje }: { hoje?: string }) {
                 </View>
               ) : (
                 <View className="flex-row">
-                  <Botao testID={`resolver-${chave(o)}`} titulo="Marcar como resolvido" tipo="secundario" onPress={() => setMarcando(chave(o))} />
+                  <Botao testID={`resolver-${chave(o)}`} titulo="Marcar como resolvido" tipo="secundario" onPress={() => abrir(o)} />
                 </View>
               )}
             </View>

@@ -109,6 +109,11 @@ export function precisaRenovar(s: Sessao | null, agora = Date.now()): boolean {
 /** Não é permissão do Backend: marca a conta com `owner` no status, para o menu mostrar o que só o dono usa. */
 export const PERMISSAO_DO_DONO = "DONO";
 
+/** Esconde do convidado o que só o dono pode; sem a lista na sessão (Backend antigo), quem decide é o servidor. */
+export function ehODono(): boolean {
+  return lerSessao()?.permissoes?.includes(PERMISSAO_DO_DONO) ?? true;
+}
+
 export function guardarPermissoes(permissoes: string[]): void {
   const atual = storage()?.getItem(CHAVE);
   if (!atual) return;

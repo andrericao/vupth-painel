@@ -72,10 +72,10 @@ describe("Dívidas", () => {
   it("lê e muda a chave da dívida real, ligando e desligando", async () => {
     await admin.lerDividaReal();
     expect(ultima()).toEqual(["/admin/settings/debt"]);
-    await admin.mudarDividaReal(true);
-    expect(ultima()).toEqual(["/admin/settings/debt", { method: "PUT", body: { real: true } }]);
-    await admin.mudarDividaReal(false);
-    expect(ultima()).toEqual(["/admin/settings/debt", { method: "PUT", body: { real: false } }]);
+    await admin.mudarDividaReal(true, "123456");
+    expect(ultima()).toEqual(["/admin/settings/debt", { method: "PUT", body: { real: true, totp: "123456" } }]);
+    await admin.mudarDividaReal(false, "123456");
+    expect(ultima()).toEqual(["/admin/settings/debt", { method: "PUT", body: { real: false, totp: "123456" } }]);
   });
 });
 
@@ -129,14 +129,20 @@ describe("Dinheiro, Saldo e Asaas", () => {
   it("conexão do Asaas: lê, liga e desliga", async () => {
     await admin.lerConexaoAsaas();
     expect(ultima()).toEqual(["/admin/settings/asaas-connection"]);
-    await admin.ligarAsaas(true);
-    expect(ultima()).toEqual(["/admin/settings/asaas-connection", { method: "PUT", body: { connected: true } }]);
-    await admin.ligarAsaas(false);
-    expect(ultima()[1].body).toEqual({ connected: false });
+    await admin.ligarAsaas(true, "123456");
+    expect(ultima()).toEqual(["/admin/settings/asaas-connection", { method: "PUT", body: { connected: true, totp: "123456" } }]);
+    await admin.ligarAsaas(false, "123456");
+    expect(ultima()[1].body).toEqual({ connected: false, totp: "123456" });
   });
   it("relatório do sandbox do Asaas", async () => {
     await admin.lerRelatorioAsaas();
     expect(ultima()).toEqual(["/admin/finance/asaas/sandbox/report"]);
+    await admin.lerRelatorioAsaas("2026-12-01T00:00:00-03:00", "2026-12-08T00:00:00-03:00");
+    const [url] = ultima() as [string];
+    expect(Object.fromEntries(new URLSearchParams(url.split("?")[1]))).toEqual({
+      from: "2026-12-01T00:00:00-03:00",
+      to: "2026-12-08T00:00:00-03:00",
+    });
   });
   it("estorno de atendimento aceita cada motivo do contrato", async () => {
     for (const reason of admin.MOTIVOS_ESTORNO) {

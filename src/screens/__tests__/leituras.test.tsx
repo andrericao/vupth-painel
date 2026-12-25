@@ -214,7 +214,9 @@ describe("Suporte", () => {
     expect(screen.getByTestId("texto-1")).toBeTruthy();
     fireEvent.press(screen.getByTestId("msg-1"));
     expect(screen.queryByTestId("texto-1")).toBeNull();
+    expect(screen.queryByTestId("filtro-so-desta-pagina")).toBeNull();
     fireEvent.press(screen.getByText("Conta"));
+    expect(screen.getByTestId("filtro-so-desta-pagina")).toBeTruthy();
     expect(screen.queryByText("Assunto 1")).toBeNull();
     expect(screen.getByText("Sem assunto")).toBeTruthy();
     fireEvent.press(screen.getByText("Pagamento"));
@@ -236,7 +238,7 @@ describe("Suporte", () => {
     fireEvent.press(screen.getByText("Pagamento"));
     m.listarSuporte.mockResolvedValueOnce(pagina([msg("2", "Conta")], 40));
     fireEvent.press(screen.getByTestId("proxima"));
-    expect(await screen.findByText("Nenhuma mensagem nesta categoria.")).toBeTruthy();
+    expect(await screen.findByText("Nenhuma mensagem desta categoria nesta página.")).toBeTruthy();
     m.listarSuporte.mockRejectedValueOnce(new ApiError(403, "ADMIN_PERMISSION_DENIED", "negado"));
     fireEvent.press(screen.getByTestId("anterior"));
     expect(await screen.findByText(/não tem a permissão/)).toBeTruthy();
@@ -319,7 +321,41 @@ describe("Estabelecimentos: iniciar e tirar do teste", () => {
     expect(await screen.findByText("TESTE: Piloto")).toBeTruthy();
     expect(screen.queryByTestId("nome-do-teste")).toBeNull();
     fireEvent.press(screen.getByTestId("tirar-l1"));
+    fireEvent.press(screen.getByTestId("confirmar-tirar-l1"));
     await waitFor(() => expect(m.tirarDoTeste).toHaveBeenCalledWith("t1", "l1"));
+  });
+
+  it("a loja marcada em uma busca continua com o nome na tela na busca seguinte, e entra no teste", async () => {
+    m.listarLojas.mockImplementation(async (q) => pagina(q === "sol" ? [loja("l2", "Loja Sol")] : [loja("l1", "Barbearia A")]));
+    m.iniciarTeste.mockResolvedValue({} as A.Teste);
+    render(<Estabelecimentos />);
+    fireEvent.press(await screen.findByTestId("marcar-l1"));
+    fireEvent.changeText(screen.getByTestId("busca"), "sol");
+    fireEvent.press(screen.getByTestId("buscar"));
+    fireEvent.press(await screen.findByTestId("marcar-l2"));
+    expect(screen.queryByTestId("loja-l1")).toBeNull();
+    expect(screen.getByTestId("lojas-marcadas")).toHaveTextContent("Lojas: Barbearia A, Loja Sol");
+    fireEvent.changeText(screen.getByTestId("nome-do-teste"), "Piloto");
+    fireEvent.press(screen.getByTestId("iniciar-teste"));
+    await waitFor(() => expect(m.iniciarTeste).toHaveBeenCalledWith("Piloto", ["l1", "l2"]));
+    await waitFor(() => expect(screen.queryByTestId("lojas-marcadas")).toBeNull());
+  });
+
+  it("tirar do teste pede confirmação e mantém as outras marcas e o nome", async () => {
+    m.listarLojas.mockResolvedValue(pagina([loja("l1", "Barbearia A"), loja("l3", "Barbearia C", { active_test_id: "t9", active_test_name: "Antigo" })]));
+    m.tirarDoTeste.mockResolvedValue({} as A.Teste);
+    render(<Estabelecimentos />);
+    fireEvent.press(await screen.findByTestId("marcar-l1"));
+    fireEvent.changeText(screen.getByTestId("nome-do-teste"), "Piloto");
+    fireEvent.press(screen.getByTestId("tirar-l3"));
+    fireEvent.press(screen.getByTestId("cancelar-tirar-l3"));
+    expect(m.tirarDoTeste).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByTestId("tirar-l3"));
+    fireEvent.press(screen.getByTestId("confirmar-tirar-l3"));
+    await waitFor(() => expect(m.tirarDoTeste).toHaveBeenCalledWith("t9", "l3"));
+    expect(await screen.findByTestId("tirar-l3")).toBeTruthy();
+    expect(screen.getByTestId("lojas-marcadas")).toHaveTextContent("Lojas: Barbearia A");
+    expect(screen.getByTestId("nome-do-teste").props.value).toBe("Piloto");
   });
 
   it("limpar as marcas, e os erros do Backend em português", async () => {
@@ -392,14 +428,16 @@ describe("Dívidas por fora", () => {
     expect(m.mudarDividaReal).not.toHaveBeenCalled();
     fireEvent.press(screen.getByTestId("mudar-flag"));
     expect(screen.getByTestId("aviso-flag")).toHaveTextContent(/passam a ser reais/);
+    fireEvent.changeText(screen.getByTestId("codigo-flag"), " 123456 ");
     fireEvent.press(screen.getByTestId("confirmar-flag"));
-    await waitFor(() => expect(m.mudarDividaReal).toHaveBeenCalledWith(true));
+    await waitFor(() => expect(m.mudarDividaReal).toHaveBeenCalledWith(true, "123456"));
     expect(await screen.findByText("Reais")).toBeTruthy();
     fireEvent.press(screen.getByTestId("mudar-flag"));
     expect(screen.getByTestId("aviso-flag")).toHaveTextContent(/Voltar as dívidas novas para teste/);
     m.mudarDividaReal.mockResolvedValueOnce({ real: false });
+    fireEvent.changeText(screen.getByTestId("codigo-flag"), " 123456 ");
     fireEvent.press(screen.getByTestId("confirmar-flag"));
-    await waitFor(() => expect(m.mudarDividaReal).toHaveBeenLastCalledWith(false));
+    await waitFor(() => expect(m.mudarDividaReal).toHaveBeenLastCalledWith(false, "123456"));
   });
 
   it("erro ao quitar aparece na tela", async () => {
@@ -703,7 +741,9 @@ describe("Prêmios do compartilhe e ganhe", () => {
     fireEvent.press(screen.getByTestId("liberar-c1-b1"));
     fireEvent.press(screen.getByTestId("confirmar-liberar-c1-b1"));
     expect(await screen.findByText("Já liberado.")).toBeTruthy();
-    expect(screen.getByTestId("premio-c1-b1")).toBeTruthy();
+    // A lista é relida também na falha (ADM-8): o prêmio que o servidor já não manda sai da tela.
+    expect(await screen.findByTestId("vazio")).toBeTruthy();
+    expect(screen.queryByTestId("premio-c1-b1")).toBeNull();
   });
 
   it("sem prêmio esperando, avisa", async () => {
@@ -794,8 +834,23 @@ describe("Asaas", () => {
     fireEvent.press(screen.getByTestId("confirmar-estorno-pay_1"));
     await waitFor(() => expect(m.estornarAtendimento).toHaveBeenCalledWith("att-1", "DISPUTED"));
     expect(await screen.findByText(/não pode/)).toBeTruthy();
+    fireEvent.press(await screen.findByTestId("estornar-pay_1"));
+    fireEvent.press(screen.getByTestId("motivo-pay_1-DISPUTED"));
     fireEvent.press(screen.getByTestId("confirmar-estorno-pay_1"));
     expect(await screen.findByText(/Estornado: pay_1\. 1 multa\(s\) voltou a pendente/)).toBeTruthy();
+  });
+
+  it.each([
+    ["com cupom", { list_price: 32.9, coupon_discount: 5, client_paid: 27.9 }, "Confirmar: estornar R$ 27,90"],
+    ["com multa", { list_price: 32.9, coupon_discount: 0, client_paid: 37.9 }, "Confirmar: estornar R$ 37,90"],
+    ["sem o total na resposta", { list_price: 32.9, client_paid: undefined }, "Confirmar: estornar o total pago"],
+  ])("o botão do estorno mostra o que o cliente pagou, não o preço de lista: %s", async (_caso, valores, titulo) => {
+    m.lerConexaoAsaas.mockResolvedValue({ connected: true, mode: "SANDBOX", configured: true });
+    m.lerRelatorioAsaas.mockResolvedValue({ payments: [{ ...c, attendance_id: "att-1", ...valores }], totals });
+    render(<Asaas />);
+    fireEvent.press(await screen.findByTestId("estornar-pay_1"));
+    expect(screen.getByText(titulo)).toBeTruthy();
+    expect(screen.queryByText("Confirmar: estornar R$ 32,90")).toBeNull();
   });
 
   it("cancelar fecha o estorno sem chamar o servidor", async () => {
@@ -807,6 +862,22 @@ describe("Asaas", () => {
     fireEvent.press(screen.getByTestId("cancelar-estorno-pay_1"));
     expect(screen.getByTestId("estornar-pay_1")).toBeTruthy();
     expect(m.estornarAtendimento).not.toHaveBeenCalled();
+  });
+
+  it("abre nos últimos 30 dias e busca de novo no período escolhido", async () => {
+    m.lerConexaoAsaas.mockResolvedValue({ connected: true, mode: "SANDBOX", configured: true });
+    m.lerRelatorioAsaas.mockResolvedValue({ payments: [c], totals });
+    render(<Asaas />);
+    await screen.findByTestId("cobranca-pay_1");
+    const dias = () => {
+      const [de, ate] = m.lerRelatorioAsaas.mock.lastCall as [string, string];
+      return (Date.parse(ate) - Date.parse(de)) / 86_400_000;
+    };
+    expect(dias()).toBe(30);
+    fireEvent.press(screen.getByTestId("atalho-hoje"));
+    await screen.findByTestId("cobranca-pay_1");
+    expect(m.lerRelatorioAsaas).toHaveBeenCalledTimes(2);
+    expect(dias()).toBe(1);
   });
 
   it("desconectado, modo real e sem cobranças", async () => {
@@ -839,8 +910,9 @@ describe("Configurações", () => {
     expect(screen.getByText(/chave do Asaas não está configurada/)).toBeTruthy();
     fireEvent.press(screen.getByTestId("mudar-asaas"));
     expect(m.ligarAsaas).not.toHaveBeenCalled();
+    fireEvent.changeText(screen.getByTestId("codigo-asaas"), " 123456 ");
     fireEvent.press(screen.getByTestId("confirmar-asaas"));
-    await waitFor(() => expect(m.ligarAsaas).toHaveBeenCalledWith(true));
+    await waitFor(() => expect(m.ligarAsaas).toHaveBeenCalledWith(true, "123456"));
     expect(await screen.findByText("Ligado")).toBeTruthy();
   });
 

@@ -45,6 +45,22 @@ describe("Calculadora", () => {
     expect(screen.queryByTestId("custo-1")).toBeNull();
   });
 
+  it.each([
+    ["desconto", "desconto-tipo"],
+    ["fid-y", "fid-tipo"],
+  ])("trocar entre % e R$ limpa o valor (%s); tocar na mesma medida não", (campo, tipo) => {
+    render(<Calculadora />);
+    fireEvent.press(screen.getByTestId(`${tipo}-reais`));
+    fireEvent.changeText(screen.getByTestId(campo), "5000");
+    fireEvent.press(screen.getByTestId(`${tipo}-reais`));
+    expect(screen.getByTestId(campo).props.value).toBe("50,00");
+    fireEvent.press(screen.getByTestId(`${tipo}-porcento`));
+    expect(screen.getByTestId(campo).props.value).toBe("");
+    fireEvent.changeText(screen.getByTestId(campo), "10");
+    fireEvent.press(screen.getByTestId(`${tipo}-reais`));
+    expect(screen.getByTestId(campo).props.value).toBe("");
+  });
+
   it("fidelidade mostra o saldo e o X mínimo", () => {
     render(<Calculadora />);
     fireEvent.changeText(screen.getByTestId("fid-v"), "5000");
