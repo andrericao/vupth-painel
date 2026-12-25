@@ -214,7 +214,9 @@ describe("Suporte", () => {
     expect(screen.getByTestId("texto-1")).toBeTruthy();
     fireEvent.press(screen.getByTestId("msg-1"));
     expect(screen.queryByTestId("texto-1")).toBeNull();
+    expect(screen.queryByTestId("filtro-so-desta-pagina")).toBeNull();
     fireEvent.press(screen.getByText("Conta"));
+    expect(screen.getByTestId("filtro-so-desta-pagina")).toBeTruthy();
     expect(screen.queryByText("Assunto 1")).toBeNull();
     expect(screen.getByText("Sem assunto")).toBeTruthy();
     fireEvent.press(screen.getByText("Pagamento"));
@@ -236,7 +238,7 @@ describe("Suporte", () => {
     fireEvent.press(screen.getByText("Pagamento"));
     m.listarSuporte.mockResolvedValueOnce(pagina([msg("2", "Conta")], 40));
     fireEvent.press(screen.getByTestId("proxima"));
-    expect(await screen.findByText("Nenhuma mensagem nesta categoria.")).toBeTruthy();
+    expect(await screen.findByText("Nenhuma mensagem desta categoria nesta página.")).toBeTruthy();
     m.listarSuporte.mockRejectedValueOnce(new ApiError(403, "ADMIN_PERMISSION_DENIED", "negado"));
     fireEvent.press(screen.getByTestId("anterior"));
     expect(await screen.findByText(/não tem a permissão/)).toBeTruthy();
@@ -319,7 +321,41 @@ describe("Estabelecimentos: iniciar e tirar do teste", () => {
     expect(await screen.findByText("TESTE: Piloto")).toBeTruthy();
     expect(screen.queryByTestId("nome-do-teste")).toBeNull();
     fireEvent.press(screen.getByTestId("tirar-l1"));
+    fireEvent.press(screen.getByTestId("confirmar-tirar-l1"));
     await waitFor(() => expect(m.tirarDoTeste).toHaveBeenCalledWith("t1", "l1"));
+  });
+
+  it("a loja marcada em uma busca continua com o nome na tela na busca seguinte, e entra no teste", async () => {
+    m.listarLojas.mockImplementation(async (q) => pagina(q === "sol" ? [loja("l2", "Loja Sol")] : [loja("l1", "Barbearia A")]));
+    m.iniciarTeste.mockResolvedValue({} as A.Teste);
+    render(<Estabelecimentos />);
+    fireEvent.press(await screen.findByTestId("marcar-l1"));
+    fireEvent.changeText(screen.getByTestId("busca"), "sol");
+    fireEvent.press(screen.getByTestId("buscar"));
+    fireEvent.press(await screen.findByTestId("marcar-l2"));
+    expect(screen.queryByTestId("loja-l1")).toBeNull();
+    expect(screen.getByTestId("lojas-marcadas")).toHaveTextContent("Lojas: Barbearia A, Loja Sol");
+    fireEvent.changeText(screen.getByTestId("nome-do-teste"), "Piloto");
+    fireEvent.press(screen.getByTestId("iniciar-teste"));
+    await waitFor(() => expect(m.iniciarTeste).toHaveBeenCalledWith("Piloto", ["l1", "l2"]));
+    await waitFor(() => expect(screen.queryByTestId("lojas-marcadas")).toBeNull());
+  });
+
+  it("tirar do teste pede confirmação e mantém as outras marcas e o nome", async () => {
+    m.listarLojas.mockResolvedValue(pagina([loja("l1", "Barbearia A"), loja("l3", "Barbearia C", { active_test_id: "t9", active_test_name: "Antigo" })]));
+    m.tirarDoTeste.mockResolvedValue({} as A.Teste);
+    render(<Estabelecimentos />);
+    fireEvent.press(await screen.findByTestId("marcar-l1"));
+    fireEvent.changeText(screen.getByTestId("nome-do-teste"), "Piloto");
+    fireEvent.press(screen.getByTestId("tirar-l3"));
+    fireEvent.press(screen.getByTestId("cancelar-tirar-l3"));
+    expect(m.tirarDoTeste).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByTestId("tirar-l3"));
+    fireEvent.press(screen.getByTestId("confirmar-tirar-l3"));
+    await waitFor(() => expect(m.tirarDoTeste).toHaveBeenCalledWith("t9", "l3"));
+    expect(await screen.findByTestId("tirar-l3")).toBeTruthy();
+    expect(screen.getByTestId("lojas-marcadas")).toHaveTextContent("Lojas: Barbearia A");
+    expect(screen.getByTestId("nome-do-teste").props.value).toBe("Piloto");
   });
 
   it("limpar as marcas, e os erros do Backend em português", async () => {

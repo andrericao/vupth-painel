@@ -13,28 +13,39 @@ export function Estabelecimentos() {
   const [digitado, setDigitado] = useState("");
   const [q, setQ] = useState("");
   const [pagina, setPagina] = useState(0);
-  const [marcadas, setMarcadas] = useState<string[]>([]);
+  const [marcadas, setMarcadas] = useState<{ id: string; nome: string }[]>([]);
+  const [tirando, setTirando] = useState<string | null>(null);
   const [nome, setNome] = useState("");
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const r = useCarga(`lojas:${q}:${pagina}`, () => listarLojas(q, pagina));
 
-  const alternar = (id: string) => setMarcadas((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, id]));
+  const alternar = (id: string, nomeDaLoja: string) =>
+    setMarcadas((m) => (m.some((x) => x.id === id) ? m.filter((x) => x.id !== id) : [...m, { id, nome: nomeDaLoja }]));
 
   async function agir(acao: () => Promise<unknown>) {
     setOcupado(true);
     setErro("");
     try {
       await acao();
-      setMarcadas([]);
-      setNome("");
       r.recarregar();
     } catch (e) {
       setErro(erroDeTeste(e));
     } finally {
       setOcupado(false);
+      setTirando(null);
     }
   }
+
+  const iniciar = () =>
+    agir(async () => {
+      await iniciarTeste(
+        nome,
+        marcadas.map((x) => x.id),
+      );
+      setMarcadas([]);
+      setNome("");
+    });
 
   return (
     <View className="gap-5">
@@ -57,6 +68,10 @@ export function Estabelecimentos() {
       </View>
       {marcadas.length ? (
         <Cartao titulo={`Iniciar teste com ${marcadas.length} ${marcadas.length === 1 ? "loja" : "lojas"}`}>
+          {/* A busca troca a lista, mas a marca fica: os nomes mostram também as lojas fora da vista. */}
+          <Text testID="lojas-marcadas" className="text-vupth-textPrimary">
+            Lojas: {marcadas.map((x) => x.nome).join(", ")}
+          </Text>
           <Campo testID="nome-do-teste" rotulo="Nome do teste" placeholder="Ex.: piloto da Barbearia" valor={nome} onChange={setNome} />
           <View className="flex-row flex-wrap gap-2">
             <Botao
@@ -64,7 +79,7 @@ export function Estabelecimentos() {
               titulo="Iniciar teste"
               carregando={ocupado}
               desabilitado={!nome.trim()}
-              onPress={() => agir(() => iniciarTeste(nome, marcadas))}
+              onPress={iniciar}
             />
             <Botao testID="limpar-marcas" titulo="Limpar" tipo="secundario" onPress={() => setMarcadas([])} />
           </View>
@@ -79,7 +94,7 @@ export function Estabelecimentos() {
         ) : null}
         {maisNovoPrimeiro(r.dado?.items ?? [], (l) => l.created_at).map((l) => {
           const emTeste = !!l.active_test_id;
-          const marcada = marcadas.includes(l.id);
+          const marcada = marcadas.some((x) => x.id === l.id);
           return (
             <Cartao key={l.id}>
               <View testID={`loja-${l.id}`} className="gap-1">
@@ -91,7 +106,7 @@ export function Estabelecimentos() {
                         accessibilityRole="checkbox"
                         accessibilityLabel={`Escolher ${l.name} para o teste`}
                         accessibilityState={{ checked: marcada }}
-                        onPress={() => alternar(l.id)}
+                        onPress={() => alternar(l.id, l.name)}
                         className={`h-6 w-6 items-center justify-center rounded-md border ${marcada ? "border-vupth-green bg-vupth-green" : "border-vupth-border bg-vupth-background"}`}
                       >
                         <Text className="text-xs font-heading text-vupth-onGreen">{marcada ? "✓" : ""}</Text>
@@ -109,14 +124,21 @@ export function Estabelecimentos() {
                 </Text>
                 <Text className="text-vupth-textSecondary">Criada em {dataHora(l.created_at)}</Text>
                 {emTeste ? (
-                  <View className="flex-row pt-1">
-                    <Botao
-                      testID={`tirar-${l.id}`}
-                      titulo="Tirar do teste"
-                      tipo="secundario"
-                      desabilitado={ocupado}
-                      onPress={() => agir(() => tirarDoTeste(l.active_test_id!, l.id))}
-                    />
+                  <View className="flex-row flex-wrap gap-2 pt-1">
+                    {tirando === l.id ? (
+                      <>
+                        <Botao
+                          testID={`confirmar-tirar-${l.id}`}
+                          titulo="Confirmar: tirar do teste"
+                          tipo="perigo"
+                          carregando={ocupado}
+                          onPress={() => agir(() => tirarDoTeste(l.active_test_id!, l.id))}
+                        />
+                        <Botao testID={`cancelar-tirar-${l.id}`} titulo="Cancelar" tipo="secundario" onPress={() => setTirando(null)} />
+                      </>
+                    ) : (
+                      <Botao testID={`tirar-${l.id}`} titulo="Tirar do teste" tipo="secundario" desabilitado={ocupado} onPress={() => setTirando(l.id)} />
+                    )}
                   </View>
                 ) : null}
               </View>
