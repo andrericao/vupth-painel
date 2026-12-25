@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
 
+import { AvisoDeSaldo } from "../components/AvisoDeSaldo";
 import { Dica } from "../components/leitura";
 import { Aviso, Botao, Campo, Cartao, Pilulas } from "../components/ui";
 import type { ItemSimulado } from "../lib/simulacao";
@@ -19,6 +20,7 @@ import {
   editarCampanha,
   formularioDe,
   formularioVazio,
+  gastoMaximo,
   NOME_DIA,
   NOME_PUBLICO,
   NOME_QUEM_CONTA,
@@ -79,6 +81,7 @@ export function CampanhaForm({ campanha, existentes = [], hoje, onPronto, onCanc
     }
   }
 
+  const gasto = gastoMaximo(f, campanha?.redemptions);
   const ehLink = f.modo === "link";
   const ehPercentual = !ehLink && f.beneficio === "porcento";
 
@@ -229,6 +232,7 @@ export function CampanhaForm({ campanha, existentes = [], hoje, onPronto, onCanc
         />
       </Cartao>
 
+      {gasto ? <AvisoDeSaldo gasto={gasto} /> : null}
       <Simulacao f={f} editandoId={campanha?.id} existentes={existentes} />
 
       {erroGeral ? <Aviso texto={erroGeral} /> : null}
