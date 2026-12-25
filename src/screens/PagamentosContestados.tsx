@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { Leitura, Paginacao, Titulo } from "../components/leitura";
+import { AvisoDoFiltro, Leitura, Paginacao, Titulo } from "../components/leitura";
 import { Campo, Cartao, Estado } from "../components/ui";
 import { listarPagamentosContestados, TAMANHO_PAGINA } from "../lib/admin";
 import { dataHora, formatarReais, maisNovoPrimeiro } from "../lib/format";
@@ -25,9 +25,10 @@ export function PagamentosContestados() {
       />
       <Campo testID="loja" rotulo="Filtrar por loja" placeholder="Nome da loja" valor={loja} onChange={setLoja} />
       <Leitura carregando={r.carregando} erro={r.erro} onTentar={r.recarregar}>
+        <AvisoDoFiltro ativo={!!termo} total={r.dado?.total ?? 0} tamanho={TAMANHO_PAGINA} />
         {r.dado && !itens.length ? (
           <Text testID="vazio" className="text-vupth-textSecondary">
-            Nenhum pagamento contestado.
+            {r.dado.items.length ? "Nenhum pagamento desta loja nesta página." : "Nenhum pagamento contestado."}
           </Text>
         ) : null}
         {itens.map((p) => (

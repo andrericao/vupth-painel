@@ -36,6 +36,13 @@ const OPCOES_DESCONTO: { valor: TipoDesconto; rotulo: string }[] = [
   { valor: "reais", rotulo: "R$" },
 ];
 
+/** R$ 50,00 não é 50%: trocar a medida limpa o desconto digitado. */
+const trocar = (atual: TipoDesconto, guardar: (t: TipoDesconto) => void, valor: (t: string) => void) => (novo: TipoDesconto) => {
+  if (novo === atual) return;
+  guardar(novo);
+  valor("");
+};
+
 const servicos = (n: number | null) => (n === null ? "Não fecha" : `${n} ${n === 1 ? "serviço" : "serviços"}`);
 
 /** Conta de bolso antes de criar uma campanha: nada vem do Backend; os custos ficam só no navegador. */
@@ -141,7 +148,7 @@ export function Calculadora() {
         <View className="gap-4">
           <Text className="text-vupth-textSecondary">O desconto sai do ganho de cada serviço. Em %, conta sobre o preço médio.</Text>
           <View className="flex-row flex-wrap items-end gap-4">
-            <Pilulas testID="desconto-tipo" valor={tipoDesconto} onChange={setTipoDesconto} opcoes={OPCOES_DESCONTO} />
+            <Pilulas testID="desconto-tipo" valor={tipoDesconto} onChange={trocar(tipoDesconto, setTipoDesconto, setDesconto)} opcoes={OPCOES_DESCONTO} />
             <Campo
               testID="desconto"
               rotulo="Desconto"
@@ -167,7 +174,7 @@ export function Calculadora() {
           <Text className="text-vupth-textSecondary">A cada X cortes do mesmo valor, Y de desconto. Hoje só o app paga o desconto.</Text>
           <View className="flex-row flex-wrap items-end gap-4">
             <Campo testID="fid-cortes" rotulo="X: a cada quantos cortes" valor={cortes} onChange={(t) => setCortes(somenteNumeros(t, 3))} />
-            <Pilulas testID="fid-tipo" valor={tipoY} onChange={setTipoY} opcoes={OPCOES_DESCONTO} />
+            <Pilulas testID="fid-tipo" valor={tipoY} onChange={trocar(tipoY, setTipoY, setY)} opcoes={OPCOES_DESCONTO} />
             <Campo testID="fid-y" rotulo="Y: desconto" placeholder="0,00" valor={y} onChange={(t) => setY(tipoY === "porcento" ? mascaraPercentual(t) : mascaraValor(t))} />
             <Campo testID="fid-v" rotulo="Valor do corte" placeholder="0,00" valor={v} onChange={(t) => setV(mascaraValor(t))} />
             <Campo testID="fid-por-mes" rotulo="Cortes por mês do cliente" valor={porMes} onChange={(t) => setPorMes(somenteNumeros(t, 3))} />

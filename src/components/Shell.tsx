@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Image, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import {
   Bell,
@@ -119,6 +119,7 @@ export function Shell({ atual, nome, permissoes, onIr, onSair, children }: Props
   const escolha = useEscolha();
   const celular = width < LARGURA_CELULAR;
   const [recolhido, setRecolhido] = useState(lerRecolhido);
+  const [dica, setDica] = useState<DicaDoMenu | null>(null);
   const alternar = () => {
     guardarRecolhido(!recolhido);
     setRecolhido(!recolhido);
@@ -181,6 +182,7 @@ export function Shell({ atual, nome, permissoes, onIr, onSair, children }: Props
               Icone={m.Icone}
               marcado={ativo(m.rota, atual)}
               recolhido={recolhido}
+              onDica={setDica}
               onPress={() => onIr(m.rota)}
             />
           ))}
@@ -196,9 +198,10 @@ export function Shell({ atual, nome, permissoes, onIr, onSair, children }: Props
             nome={`Tema: ${ROTULO_TEMA[escolha]}`}
             Icone={ICONE_TEMA[escolha]}
             recolhido={recolhido}
+            onDica={setDica}
             onPress={() => escolherTema(proximaEscolha(escolha))}
           />
-          <ItemLateral testID="sair" nome="Sair" Icone={LogOut} recolhido={recolhido} onPress={onSair} />
+          <ItemLateral testID="sair" nome="Sair" Icone={LogOut} recolhido={recolhido} onDica={setDica} onPress={onSair} />
           <ItemLateral
             testID="recolher-menu"
             nome={recolhido ? "Expandir o menu" : "Recolher o menu"}
@@ -206,11 +209,27 @@ export function Shell({ atual, nome, permissoes, onIr, onSair, children }: Props
             Icone={recolhido ? PanelLeftOpen : PanelLeftClose}
             recolhido={recolhido}
             expandido={!recolhido}
-            onPress={alternar}
+            onDica={setDica}
+            onPress={() => {
+              setDica(null);
+              alternar();
+            }}
           />
           <LinksLegais empilhado={recolhido} />
         </View>
       </View>
+      {recolhido && dica ? (
+        // Fora da lista: o ScrollView da web tem transform, e um "fixed" dentro dele fica preso e cortado na faixa de 56 px.
+        <View
+          pointerEvents="none"
+          className="fixed left-16 z-10 rounded-md bg-vupth-surfaceAlt px-2 py-1"
+          style={{ top: dica.topo ?? 0, opacity: dica.topo === null ? 0 : 1 }}
+        >
+          <Text testID={`dica-${dica.testID}`} className="text-xs text-vupth-textPrimary">
+            {dica.nome}
+          </Text>
+        </View>
+      ) : null}
       <ScrollView className="flex-1" contentContainerClassName="mx-auto w-full max-w-6xl gap-5 p-8">
         {children}
       </ScrollView>
@@ -226,25 +245,35 @@ type ItemLateralProps = {
   recolhido: boolean;
   marcado?: boolean;
   expandido?: boolean;
+  onDica: (dica: DicaDoMenu | null) => void;
   onPress: () => void;
 };
 
+/** A dica do item recolhido: o nome e a altura do item na janela (nula até medir). */
+type DicaDoMenu = { testID: string; nome: string; topo: number | null };
+
 /** Item da lateral: ícone e rótulo; recolhida, só o ícone, com o nome numa dica ao passar o mouse ou focar. */
-function ItemLateral({ testID, nome, rotulo, Icone, recolhido, marcado = false, expandido, onPress }: ItemLateralProps) {
+function ItemLateral({ testID, nome, rotulo, Icone, recolhido, marcado = false, expandido, onDica, onPress }: ItemLateralProps) {
   const cor = useCor();
-  const [dica, setDica] = useState(false);
+  const ref = useRef<View>(null);
+  const mostrar = () => {
+    if (!recolhido) return;
+    onDica({ testID, nome, topo: null });
+    ref.current?.measureInWindow((_x, y, _l, altura) => onDica({ testID, nome, topo: y + altura / 2 - 12 }));
+  };
+  const esconder = () => onDica(null);
   return (
-    <View className="relative">
+    <View ref={ref}>
       <Pressable
         testID={testID}
         accessibilityRole={expandido === undefined ? "link" : "button"}
         accessibilityLabel={nome}
         accessibilityState={expandido === undefined ? { selected: marcado } : { expanded: expandido }}
         onPress={onPress}
-        onHoverIn={() => setDica(true)}
-        onHoverOut={() => setDica(false)}
-        onFocus={() => setDica(true)}
-        onBlur={() => setDica(false)}
+        onHoverIn={mostrar}
+        onHoverOut={esconder}
+        onFocus={mostrar}
+        onBlur={esconder}
         className={`flex-row items-center gap-3 rounded-full py-2 ${recolhido ? "justify-center px-2" : "px-3"} ${marcado ? "bg-vupth-greenTint" : ""}`}
       >
         <Icone color={marcado ? cor.onGreenTint : cor.textPrimary} size={18} />
@@ -252,14 +281,6 @@ function ItemLateral({ testID, nome, rotulo, Icone, recolhido, marcado = false, 
           <Text className={marcado ? "font-heading text-vupth-onGreenTint" : "text-vupth-textPrimary"}>{rotulo ?? nome}</Text>
         )}
       </Pressable>
-      {recolhido && dica ? (
-        // fixed, sem top/left: nasce no canto do item e não é cortada pela lista que rola.
-        <View pointerEvents="none" className="fixed z-10 ml-12 mt-1 rounded-md bg-vupth-surfaceAlt px-2 py-1">
-          <Text testID={`dica-${testID}`} className="text-xs text-vupth-textPrimary">
-            {nome}
-          </Text>
-        </View>
-      ) : null}
     </View>
   );
 }

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 
 import * as A from "../../lib/admin";
 import { ApiError } from "../../lib/api";
@@ -46,7 +46,9 @@ describe("Investigar", () => {
   it("lista as abertas por padrão, com motivo, valores e profissional", async () => {
     m.listarInvestigar.mockResolvedValue(pagina([aberta]));
     render(<Investigar hoje="2026-12-07" />);
-    expect(await screen.findByText("Pago duas vezes")).toBeTruthy();
+    // Pelo cartão, não pelo nome do tipo: o filtro tem o mesmo texto e aparece antes de a lista carregar.
+    const cartao = await screen.findByTestId("ocorrencia-PAID_TWICE:pg1");
+    expect(within(cartao).getByText("Pago duas vezes")).toBeTruthy();
     expect(screen.getByText("O cliente pagou duas vezes.")).toBeTruthy();
     expect(screen.getByText("Profissional: Ana")).toBeTruthy();
     expect(m.listarInvestigar).toHaveBeenCalledWith({ ...periodo, type: undefined, status: "OPEN", page: 0 });
@@ -55,7 +57,7 @@ describe("Investigar", () => {
   it("filtra por tipo e por resolvidas e mostra quem resolveu", async () => {
     m.listarInvestigar.mockResolvedValue(pagina([resolvida]));
     render(<Investigar hoje="2026-12-07" />);
-    await screen.findByText("Estorno pedido pelo banco");
+    await screen.findByTestId("ocorrencia-CHARGEBACK:pg2");
     fireEvent.press(screen.getByTestId("status-RESOLVED"));
     fireEvent.press(screen.getByTestId("tipo-CHARGEBACK"));
     await waitFor(() =>
@@ -78,6 +80,18 @@ describe("Investigar", () => {
     fireEvent.press(screen.getByTestId("confirmar-PAID_TWICE:pg1"));
     await waitFor(() => expect(m.resolverInvestigar).toHaveBeenCalledWith("PAID_TWICE", "pg1", "falei com o banco"));
     await waitFor(() => expect(m.listarInvestigar).toHaveBeenCalledTimes(2));
+  });
+
+  it("a nota de uma ocorrência não vai junto com outra", async () => {
+    m.listarInvestigar.mockResolvedValue(pagina([aberta, { ...aberta, payment_id: "pg9" }]));
+    m.resolverInvestigar.mockResolvedValue({ ...aberta, status: "RESOLVED" });
+    render(<Investigar hoje="2026-12-07" />);
+    fireEvent.press(await screen.findByTestId("resolver-PAID_TWICE:pg1"));
+    fireEvent.changeText(screen.getByTestId("nota-PAID_TWICE:pg1"), "falei com a Ana");
+    fireEvent.press(screen.getByTestId("resolver-PAID_TWICE:pg9"));
+    expect(screen.getByTestId("nota-PAID_TWICE:pg9").props.value).toBe("");
+    fireEvent.press(screen.getByTestId("confirmar-PAID_TWICE:pg9"));
+    await waitFor(() => expect(m.resolverInvestigar).toHaveBeenCalledWith("PAID_TWICE", "pg9", ""));
   });
 
   it("cancela a marcação e avisa quando a ocorrência não existe mais", async () => {

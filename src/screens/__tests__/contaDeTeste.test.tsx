@@ -57,4 +57,32 @@ describe("Conta de teste", () => {
     expect(screen.queryByTestId("criar")).toBeNull();
     process.env.EXPO_PUBLIC_API_ENV = antes;
   });
+
+  it("falhar depois de criar tira a conta velha da tela e guarda a senha digitada", async () => {
+    m.criarContaDeTeste
+      .mockResolvedValueOnce({ email: "a@example.com", professional_id: "p", establishment_id: "e", expected: {}, price_changes: [] })
+      .mockRejectedValueOnce(new ApiError(500, null, "falhou"));
+    render(<ContaDeTeste />);
+    fireEvent.changeText(screen.getByTestId("senha"), "123456");
+    fireEvent.press(screen.getByTestId("criar"));
+    expect(await screen.findByTestId("resultado")).toBeTruthy();
+    fireEvent.changeText(screen.getByTestId("senha"), "abcdef");
+    fireEvent.press(screen.getByTestId("criar"));
+    expect(await screen.findByText("falhou")).toBeTruthy();
+    expect(screen.queryByTestId("resultado")).toBeNull();
+    expect(screen.getByTestId("senha").props.value).toBe("abcdef");
+  });
+
+  it("criar com sucesso depois de um erro apaga o aviso", async () => {
+    m.criarContaDeTeste
+      .mockRejectedValueOnce(new ApiError(500, null, "falhou"))
+      .mockResolvedValueOnce({ email: "a@example.com", professional_id: "p", establishment_id: "e", expected: {}, price_changes: [] });
+    render(<ContaDeTeste />);
+    fireEvent.changeText(screen.getByTestId("senha"), "123456");
+    fireEvent.press(screen.getByTestId("criar"));
+    expect(await screen.findByText("falhou")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("criar"));
+    expect(await screen.findByTestId("resultado")).toBeTruthy();
+    expect(screen.queryByText("falhou")).toBeNull();
+  });
 });

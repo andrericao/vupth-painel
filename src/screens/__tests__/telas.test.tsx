@@ -564,6 +564,27 @@ describe("CampanhaForm", () => {
     expect(screen.getByTestId("dia-mes").props.value).toBe("28");
   });
 
+  it("trocar entre R$ e % limpa o valor, também pela taxa zero e pelo link; a mesma medida mantém", () => {
+    render(<CampanhaForm {...props} />);
+    const valor = () => screen.getByTestId("valor").props.value;
+    fireEvent.changeText(screen.getByTestId("valor"), "5000");
+    fireEvent.press(screen.getByTestId("beneficio-reais"));
+    fireEvent.press(screen.getByTestId("modo-link"));
+    expect(valor()).toBe("50,00");
+    fireEvent.press(screen.getByTestId("modo-cupom"));
+    expect(valor()).toBe("50,00");
+    fireEvent.press(screen.getByTestId("beneficio-porcento"));
+    expect(valor()).toBe("");
+    fireEvent.changeText(screen.getByTestId("valor"), "10");
+    fireEvent.press(screen.getByTestId("modo-link"));
+    expect(valor()).toBe("");
+    fireEvent.press(screen.getByTestId("modo-cupom"));
+    fireEvent.changeText(screen.getByTestId("valor"), "10");
+    fireEvent.press(screen.getByTestId("beneficio-taxa-zero"));
+    fireEvent.press(screen.getByTestId("beneficio-reais"));
+    expect(valor()).toBe("");
+  });
+
   it("os rótulos do valor seguem o benefício", () => {
     render(<CampanhaForm {...props} />);
     expect(screen.getByText("Desconto (R$)")).toBeTruthy();
