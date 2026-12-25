@@ -73,7 +73,7 @@ export const MENU: ItemMenu[] = [
   { rota: "/configuracoes", nome: "Configurações", Icone: Settings },
 ];
 
-// O V da marca, riscos à esquerda (DEC-546; gerado de vupth-docs/assets/marca/v.svg), branco sobre transparente.
+// O V da marca, riscos à esquerda (DEC-546; de vupth-docs/assets/marca/v.svg, 626×512), branco sobre transparente.
 const LOGO = require("../../assets/marca/v-branco.png");
 
 export const LARGURA_CELULAR = 768;
@@ -163,7 +163,7 @@ export function Shell({ atual, nome, permissoes, onIr, onSair, children }: Props
       <View className={`bg-vupth-surface py-4 ${recolhido ? "w-14 items-center px-2" : "w-60 px-4"}`}>
         <View testID="logo" className={`mb-6 flex-row items-center gap-3 py-2 ${recolhido ? "justify-center px-2" : "px-3"}`}>
           <View className="items-center justify-center rounded-lg bg-vupth-forest p-1.5">
-            <Image source={LOGO} accessibilityLabel="VUPTH" style={{ width: 30, height: 22 }} />
+            <Image source={LOGO} accessibilityLabel="VUPTH" style={{ width: 27, height: 22 }} />
           </View>
           {recolhido ? null : <Text className="text-xl font-heading text-vupth-textPrimary">vupth · painel</Text>}
         </View>
