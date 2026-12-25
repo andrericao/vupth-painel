@@ -152,6 +152,8 @@ export type CobrancaAsaas = {
   attendance_id?: string;
   billing_type?: string;
   status?: string;
+  /** O que o cliente pagou (lista − cupom + multa): é o que o estorno devolve. */
+  client_paid?: number;
   list_price?: number;
   coupon_discount?: number;
   bonus?: number;
@@ -227,7 +229,8 @@ export type ParteDaDivida = { total: number; penalty_amount: number; app_amount:
 export type DetalheDaDivida = { professional_id: string; real: ParteDaDivida; simulated: ParteDaDivida };
 export const lerDetalheDaDivida = (professionalId: string) => api<DetalheDaDivida>(`/admin/debts/${professionalId}`);
 export const lerDividaReal = () => api<{ real: boolean }>("/admin/settings/debt");
-export const mudarDividaReal = (real: boolean) => api<{ real: boolean }>("/admin/settings/debt", { method: "PUT", body: { real } });
+/** As duas chaves de dinheiro são só do dono e levam o código do segundo fator (DEC-187, DEC-345). */
+export const mudarDividaReal = (real: boolean, totp: string) => api<{ real: boolean }>("/admin/settings/debt", { method: "PUT", body: { real, totp } });
 export const listarDividas = () => api<DividaLinha[]>("/admin/debts");
 export const quitarDivida = (professionalId: string) =>
   api<{ settled_amount: number }>(`/admin/debts/${professionalId}/settle`, { method: "POST" });
@@ -249,8 +252,8 @@ export const confirmarPagamentoDeMulta = (id: string) =>
   api<PagamentoDeMulta>(`/admin/penalty-payments/${id}/paid`, { method: "POST" });
 export const lerSaldoDoApp = () => api<SaldoDoApp>("/admin/finance/app-balance");
 export const lerConexaoAsaas = () => api<ConexaoAsaas>("/admin/settings/asaas-connection");
-export const ligarAsaas = (connected: boolean) =>
-  api<ConexaoAsaas>("/admin/settings/asaas-connection", { method: "PUT", body: { connected } });
+export const ligarAsaas = (connected: boolean, totp: string) =>
+  api<ConexaoAsaas>("/admin/settings/asaas-connection", { method: "PUT", body: { connected, totp } });
 export const lerValorMinimo = () => api<{ min_price: number }>("/admin/settings/service-min-price");
 export const mudarValorMinimo = (min_price: number) =>
   api<{ min_price: number }>("/admin/settings/service-min-price", { method: "PUT", body: { min_price } });
@@ -260,7 +263,9 @@ export type Estorno = { attendance_id: string; refunded_at: string; reason: Moti
 /** Estorno total da cobrança paga de um atendimento (ADMIN com 2º fator). */
 export const estornarAtendimento = (id: string, reason: MotivoEstorno) =>
   api<Estorno>(`/admin/attendances/${id}/refund`, { method: "POST", body: { reason } });
-export const lerRelatorioAsaas = () => api<RelatorioAsaas>("/admin/finance/asaas/sandbox/report");
+/** Sem período o Backend devolve só o dia de hoje; a tela sempre manda as datas. */
+export const lerRelatorioAsaas = (from?: string, to?: string) =>
+  api<RelatorioAsaas>(`/admin/finance/asaas/sandbox/report${consulta({ from, to })}`);
 export const listarSuporte = (page: number) =>
   api<Pagina<MensagemSuporte>>(`/admin/support/messages${consulta({ page, size: TAMANHO_PAGINA })}`);
 export const listarMultas = (type: TipoMulta | "", test: "" | "false" | "true", q: string, page: number) =>

@@ -2,11 +2,13 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { AvisoDeTaxas } from "../components/AvisoDeTaxas";
+import { ConfirmarComCodigo } from "../components/ConfirmarComCodigo";
 import { Dica, Leitura, Numero, Titulo } from "../components/leitura";
 import { DetalheDaDivida } from "../components/DetalheDaDivida";
 import { Aviso, Botao, Cartao, Estado } from "../components/ui";
 import { listarDividas, lerDividaReal, mudarDividaReal, quitarDivida } from "../lib/admin";
 import { formatarReais } from "../lib/format";
+import { ehODono } from "../lib/session";
 import { mensagemDe, useCarga } from "../lib/useCarga";
 
 export const DICA_INTERRUPTOR =
@@ -35,7 +37,6 @@ export function Dividas() {
       setErro(mensagemDe(e));
     } finally {
       setOcupado(false);
-      setConfirmarFlag(false);
       setConfirmarQuitar(null);
     }
   }
@@ -64,26 +65,25 @@ export function Dividas() {
               <Text testID="aviso-flag" className="text-vupth-textPrimary">
                 {real ? "Voltar as dívidas novas para teste?" : "Ligar: as dívidas novas passam a ser reais. Confirma?"}
               </Text>
-              <View className="flex-row flex-wrap gap-2">
-                <Botao
-                  testID="confirmar-flag"
-                  titulo={real ? "Confirmar: voltar para teste" : "Confirmar: tornar reais"}
-                  tipo="perigo"
-                  carregando={ocupado}
-                  onPress={() =>
-                    agir(async () => {
-                      await mudarDividaReal(!real);
-                      flag.recarregar();
-                    })
-                  }
-                />
-                <Botao testID="cancelar-flag" titulo="Cancelar" tipo="secundario" onPress={() => setConfirmarFlag(false)} />
-              </View>
+              <ConfirmarComCodigo
+                id="flag"
+                titulo={real ? "Confirmar: voltar para teste" : "Confirmar: tornar reais"}
+                onConfirmar={async (codigo) => {
+                  await mudarDividaReal(!real, codigo);
+                  setConfirmarFlag(false);
+                  flag.recarregar();
+                }}
+                onCancelar={() => setConfirmarFlag(false)}
+              />
             </View>
-          ) : (
+          ) : ehODono() ? (
             <View className="flex-row">
               <Botao testID="mudar-flag" titulo={real ? "Voltar para teste" : "Tornar reais"} tipo="secundario" onPress={() => setConfirmarFlag(true)} />
             </View>
+          ) : (
+            <Text testID="so-o-dono-flag" className="text-vupth-textSecondary">
+              Só o dono muda.
+            </Text>
           )}
         </Cartao>
       </Leitura>
@@ -128,9 +128,13 @@ export function Dividas() {
                         carregando={ocupado}
                         onPress={() =>
                           agir(async () => {
-                            const r = await quitarDivida(d.professional_id);
-                            setAviso(`Quitado: ${formatarReais(r.settled_amount)}.`);
-                            lista.recarregar();
+                            try {
+                              const r = await quitarDivida(d.professional_id);
+                              setAviso(`Quitado: ${formatarReais(r.settled_amount)}.`);
+                            } finally {
+                              // Também na falha: o servidor pode ter gravado e só a resposta se perdeu.
+                              lista.recarregar();
+                            }
                           })
                         }
                       />
