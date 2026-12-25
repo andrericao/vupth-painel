@@ -104,4 +104,21 @@ describe("Calculadora", () => {
     expect(screen.getByText("5,0 meses")).toBeTruthy();
     expect(screen.getByText(/20,0% de um corte/)).toBeTruthy();
   });
+
+  it("a parte da VUPTH e as multas entram no ganho por serviço", () => {
+    render(<Calculadora />);
+    const ganho = () => screen.getByTestId("numero-Ganho por serviço");
+    fireEvent.changeText(screen.getByTestId("preco"), "5000");
+    fireEvent.changeText(screen.getByTestId("percentual"), "4");
+    expect(within(ganho()).getByText(/R\$\s?2,00/)).toBeTruthy();
+    fireEvent.changeText(screen.getByTestId("multas"), "100");
+    expect(within(ganho()).getByText(/R\$\s?3,00/)).toBeTruthy();
+  });
+
+  it("a fidelidade conta a receita pelos cortes digitados", () => {
+    render(<Calculadora />);
+    fireEvent.changeText(screen.getByTestId("fid-cortes"), "4");
+    fireEvent.changeText(screen.getByTestId("fid-v"), "5000");
+    expect(within(screen.getByTestId("numero-Receita do ciclo")).getByText(/R\$\s?4,00/)).toBeTruthy();
+  });
 });
