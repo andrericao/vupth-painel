@@ -705,7 +705,9 @@ describe("Prêmios do compartilhe e ganhe", () => {
     fireEvent.press(screen.getByTestId("liberar-c1-b1"));
     fireEvent.press(screen.getByTestId("confirmar-liberar-c1-b1"));
     expect(await screen.findByText("Já liberado.")).toBeTruthy();
-    expect(screen.getByTestId("premio-c1-b1")).toBeTruthy();
+    // A lista é relida também na falha (ADM-8): o prêmio que o servidor já não manda sai da tela.
+    expect(await screen.findByTestId("vazio")).toBeTruthy();
+    expect(screen.queryByTestId("premio-c1-b1")).toBeNull();
   });
 
   it("sem prêmio esperando, avisa", async () => {
@@ -796,6 +798,8 @@ describe("Asaas", () => {
     fireEvent.press(screen.getByTestId("confirmar-estorno-pay_1"));
     await waitFor(() => expect(m.estornarAtendimento).toHaveBeenCalledWith("att-1", "DISPUTED"));
     expect(await screen.findByText(/não pode/)).toBeTruthy();
+    fireEvent.press(await screen.findByTestId("estornar-pay_1"));
+    fireEvent.press(screen.getByTestId("motivo-pay_1-DISPUTED"));
     fireEvent.press(screen.getByTestId("confirmar-estorno-pay_1"));
     expect(await screen.findByText(/Estornado: pay_1\. 1 multa\(s\) voltou a pendente/)).toBeTruthy();
   });
