@@ -5,7 +5,8 @@ import { variacao, type Financeiro, type IndicadoresDoServidor, type Overview } 
  * Os indicadores que marketplaces de serviço acompanham (volume, receita, take rate, ticket médio, conversão, perdas),
  * calculados só com o que o Backend já entrega. Retenção, ocupação e tempo de espera pedem endpoint novo.
  */
-export type Retrato = { overview: Overview; finance: Financeiro };
+/** `overview` é nulo para quem não tem a permissão Hoje: os números que dependem dele saem da tela. */
+export type Retrato = { overview: Overview | null; finance: Financeiro };
 export type Indicador = { rotulo: string; valor: string; variacao?: string; dica: string };
 export type Grupo = { titulo: string; itens: Indicador[] };
 
@@ -41,6 +42,8 @@ function indicador(rotulo: string, formato: Formato, agora: number | null, antes
 export function indicadores(atual: Retrato, anterior: Retrato): Grupo[] {
   const um = (rotulo: string, formato: Formato, de: (r: Retrato) => number | null, dica: string) =>
     indicador(rotulo, formato, de(atual), de(anterior), dica);
+  const doFunil = (rotulo: string, formato: Formato, de: (f: Overview["funnel"]) => number | null, dica: string) =>
+    atual.overview ? [um(rotulo, formato, (r) => (r.overview ? de(r.overview.funnel) : null), dica)] : [];
   return [
     {
       titulo: "Receita",
@@ -55,15 +58,15 @@ export function indicadores(atual: Retrato, anterior: Retrato): Grupo[] {
       titulo: "Operação",
       itens: [
         um("Atendimentos concluídos", "numero", (r) => concluidos(r.finance), "Concluídos no período, fora os de lojas em teste."),
-        um("Taxa de conclusão", "percentual", (r) => razao(r.overview.funnel.finished, r.overview.funnel.attendances_created), "Concluídos sobre criados. Conta lojas em teste; é uma aproximação, porque o criado num período pode concluir no seguinte."),
-        um("Taxa de cancelamento", "percentual", (r) => razao(r.overview.funnel.cancelled, r.overview.funnel.attendances_created), "Cancelados sobre criados."),
-        um("Removidos da fila", "percentual", (r) => razao(r.overview.funnel.removed, r.overview.funnel.attendances_created), "Removidos pelo profissional sobre criados."),
+        ...doFunil("Taxa de conclusão", "percentual", (f) => razao(f.finished, f.attendances_created), "Concluídos sobre criados. Conta lojas em teste; é uma aproximação, porque o criado num período pode concluir no seguinte."),
+        ...doFunil("Taxa de cancelamento", "percentual", (f) => razao(f.cancelled, f.attendances_created), "Cancelados sobre criados."),
+        ...doFunil("Removidos da fila", "percentual", (f) => razao(f.removed, f.attendances_created), "Removidos pelo profissional sobre criados."),
       ],
     },
     {
       titulo: "Crescimento e perdas",
       itens: [
-        um("Cadastros novos", "numero", (r) => r.overview.funnel.signups, "Contas criadas no período, de qualquer papel."),
+        ...doFunil("Cadastros novos", "numero", (f) => f.signups, "Contas criadas no período, de qualquer papel."),
         um("A receber", "percentual", (r) => razao(r.finance.money.pending_amount + r.finance.money.awaiting_amount, r.finance.money.gross_revenue), "Parte do volume ainda pendente ou aguardando confirmação."),
         um("Multas geradas", "reais", (r) => r.finance.money.penalties_generated, "Multas criadas no período."),
         um("Multas recuperadas", "percentual", (r) => razao(r.finance.money.penalties_charged, r.finance.money.penalties_generated), "Das multas criadas no período, o valor que já entrou num corte."),
