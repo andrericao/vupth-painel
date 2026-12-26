@@ -80,4 +80,15 @@ describe("escolha de tema", () => {
     fireEvent.press(screen.getByTestId("tema"));
     expect(escolhaAtual()).toBe("escuro");
   });
+
+  it("sem conseguir ler o navegador, começa no tema do sistema", () => {
+    const spy = jest.spyOn(localStorage, "getItem").mockImplementation(() => {
+      throw new Error("bloqueado");
+    });
+    jest.isolateModules(() => {
+      expect(jest.requireActual<typeof import("../escolhaDeTema")>("../escolhaDeTema").escolhaAtual()).toBe("sistema");
+    });
+    expect(spy).toHaveBeenCalled();
+    spy.mockRestore();
+  });
 });

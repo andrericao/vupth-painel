@@ -17,6 +17,10 @@ jest.mock("../../lib/auth", () => ({
   verificarCodigo: jest.fn(),
   concluirEntrada: jest.fn(),
 }));
+jest.mock("../../lib/admin", () => ({
+  ...jest.requireActual("../../lib/admin"),
+  lerSaldoDoApp: () => mockSaldo(),
+}));
 jest.mock("../../lib/campaigns", () => ({
   ...jest.requireActual("../../lib/campaigns"),
   listarCampanhas: jest.fn(),
@@ -29,6 +33,7 @@ jest.mock("../../lib/campaigns", () => ({
   totaisDoBalanco: () => Promise.resolve(null),
 }));
 
+const mockSaldo = jest.fn();
 const m = C as jest.Mocked<typeof C>;
 const entrarMock = auth.entrar as jest.Mock;
 const a = auth as unknown as Record<string, jest.Mock>;
@@ -52,6 +57,7 @@ const campanha = (x: Partial<Campaign> = {}): Campaign => ({
 beforeEach(() => {
   jest.clearAllMocks();
   a.etapaDoSegundoFator.mockResolvedValue("pronto");
+  mockSaldo.mockRejectedValue(new ApiError(403, "ADMIN_PERMISSION_DENIED", "x"));
 });
 
 describe("Entrar", () => {
@@ -360,6 +366,55 @@ describe("Campanhas", () => {
     expect(screen.getByText("9")).toBeTruthy();
   });
 
+  // DEC-113: só por bairro, somado; quem esconde o bairro com menos de 5 pessoas é o servidor.
+  it.each([
+    {
+      caso: "bairros e outros, na ordem do servidor",
+      bairros: { items: [{ neighborhood: "Centro", city: "Santos", uf: "SP", people: 12 }, { neighborhood: "Boqueirão", city: "Santos", uf: "SP", people: 5 }], others: 7 },
+      linhas: ["Centro, Santos/SP · 12", "Boqueirão, Santos/SP · 5"],
+      outros: "Outros · 7",
+    },
+    {
+      caso: "nada escondido, sem a linha Outros; bairro sem cidade não deixa vírgula sobrando",
+      bairros: { items: [{ neighborhood: "Centro", people: 6 }], others: null },
+      linhas: ["Centro · 6"],
+      outros: null,
+    },
+    { caso: "todo mundo em outros", bairros: { items: [], others: 9 }, linhas: [], outros: "Outros · 9" },
+    { caso: "menos de 5 pessoas na campanha", bairros: { items: [], others: null }, linhas: [], outros: null },
+    { caso: "Backend sem o campo", bairros: undefined, linhas: null, outros: null },
+  ])("funil por bairro: $caso", async ({ bairros, linhas, outros }) => {
+    m.listarCampanhas.mockResolvedValue([campanha()]);
+    m.lerFunil.mockResolvedValue({
+      campaign_id: "c1",
+      name: "Lançamento",
+      type: "DISCOUNT",
+      from: "2026-10-16T03:00:00Z",
+      to: "2026-11-16T03:00:00Z",
+      link_opened: null,
+      link_opened_measured: false,
+      accounts_created: 0,
+      first_cut_done: 0,
+      redeemed: 0,
+      redeemers: [],
+      by_neighborhood: bairros,
+    });
+    render(<Campanhas hoje="2026-10-16" />);
+    fireEvent.press(await screen.findByTestId("funil-abrir-c1"));
+    await screen.findByTestId("sem-resgates-c1");
+    if (!linhas) {
+      expect(screen.queryByTestId("bairros-c1")).toBeNull();
+      return;
+    }
+    expect(screen.getByText("Vale para a campanha inteira, não para o período.")).toBeTruthy();
+    const vistas = screen.queryAllByTestId("bairro");
+    expect(vistas).toHaveLength(linhas.length);
+    linhas.forEach((l, i) => expect(vistas[i]).toHaveTextContent(l));
+    if (outros) expect(screen.getByTestId("bairro-outros")).toHaveTextContent(outros);
+    else expect(screen.queryByTestId("bairro-outros")).toBeNull();
+    expect(screen.queryAllByTestId("bairros-poucos")).toHaveLength(!linhas.length && !outros ? 1 : 0);
+  });
+
   it("sem campanha nenhuma", async () => {
     m.listarCampanhas.mockResolvedValue([]);
     render(<Campanhas hoje="2026-10-16" />);
@@ -402,6 +457,18 @@ describe("Campanhas", () => {
     expect(await screen.findByText("A campanha ja terminou; crie outra.")).toBeTruthy();
   });
 
+  it("a ação seguinte que dá certo apaga o erro antigo, e nada diz que o funil espera o Backend", async () => {
+    m.listarCampanhas.mockResolvedValue([campanha()]);
+    m.pausarCampanha.mockRejectedValueOnce(new Error("Sem rede")).mockResolvedValueOnce(campanha({ status: "PAUSED" }));
+    render(<Campanhas hoje="2026-10-16" />);
+    fireEvent.press(await screen.findByTestId("pausar-c1"));
+    expect(await screen.findByText("Sem rede")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("pausar-c1"));
+    expect(await screen.findByTestId("retomar-c1")).toBeTruthy();
+    expect(screen.queryByText("Sem rede")).toBeNull();
+    expect(screen.queryByText(/Espera o Backend/)).toBeNull();
+  });
+
   it("criar volta para a lista com a nova no topo; editar troca a linha", async () => {
     m.listarCampanhas.mockResolvedValue([campanha()]);
     m.criarCampanha.mockResolvedValue(campanha({ id: "n1", name: "Nova" }));
@@ -426,6 +493,13 @@ describe("Campanhas", () => {
     expect(m.editarCampanha).toHaveBeenCalledWith("c1", expect.objectContaining({ name: "Lançamento" }));
   }, 20000);
 
+  it("com todas as vagas usadas aparece Esgotada, não No ar", async () => {
+    m.listarCampanhas.mockResolvedValue([campanha({ redemptions: 50 }), campanha({ id: "c2", name: "Outra", redemptions: 49 })]);
+    render(<Campanhas hoje="2026-10-16" />);
+    expect(within(await screen.findByTestId("campanha-c1")).getByText("Esgotada")).toBeTruthy();
+    expect(within(screen.getByTestId("campanha-c2")).getByText("No ar")).toBeTruthy();
+  });
+
   it("campanha de desconto escolhe valor com ou sem taxa; taxa zero e link não mostram a escolha", async () => {
     m.listarCampanhas.mockResolvedValue([]);
     m.criarCampanha.mockResolvedValue(campanha({ id: "n1", name: "Nova" }));
@@ -447,6 +521,14 @@ describe("Campanhas", () => {
     expect(screen.queryByTestId("base")).toBeNull();
     expect(screen.queryByTestId("visibilidade")).toBeNull();
     expect(screen.queryByTestId("codigo")).toBeNull();
+  });
+
+  it("duas edições da mesma campanha se distinguem pelo ano nas datas (DEC-504)", async () => {
+    const edicao = (id: string, ano: number) => campanha({ id, starts_at: `${ano}-12-01T03:00:00Z`, ends_at: `${ano + 1}-02-01T02:59:59Z` });
+    m.listarCampanhas.mockResolvedValue([edicao("c1", 2025), edicao("c2", 2026)]);
+    render(<Campanhas hoje="2026-10-16" />);
+    expect(await screen.findByText(/01\/12\/25 a 31\/01\/26/)).toBeTruthy();
+    expect(screen.getByText(/01\/12\/26 a 31\/01\/27/)).toBeTruthy();
   });
 
   it("se a lista ainda não veio, criar funciona igual", async () => {
@@ -483,6 +565,39 @@ describe("CampanhaForm", () => {
     fireEvent.press(screen.getByTestId("salvar"));
     expect(screen.getByText("Dê um nome à campanha.")).toBeTruthy();
     expect(m.criarCampanha).not.toHaveBeenCalled();
+  });
+
+  // DEC-312: sem recusa. O aviso aparece e a campanha pode ser criada do mesmo jeito.
+  it("avisa quando o saldo do app não cobre o cupom, some quando cobre e não impede de criar", async () => {
+    mockSaldo.mockResolvedValue({ owed_total: 0, pending_release_total: 0, beneficiaries: [], asaas_connected: true, app_balance: 100 });
+    m.criarCampanha.mockResolvedValue(campanha());
+    render(<CampanhaForm {...props} />);
+    expect(mockSaldo).not.toHaveBeenCalled();
+    fireEvent.changeText(screen.getByTestId("nome"), "Cupom");
+    fireEvent.changeText(screen.getByTestId("valor"), "1000");
+    fireEvent.changeText(screen.getByTestId("inicio"), "17102026");
+    fireEvent.changeText(screen.getByTestId("fim"), "31102026");
+    fireEvent.changeText(screen.getByTestId("limite"), "11");
+    expect(await screen.findByText(/O saldo do app \(R\$ 100,00\) não cobre o gasto máximo desta campanha \(R\$ 110,00\)/)).toBeTruthy();
+    expect(screen.getByText(/não desconta o que o app já deve às pessoas/)).toBeTruthy();
+    fireEvent.changeText(screen.getByTestId("limite"), "10");
+    expect(screen.queryByText(/não cobre o gasto máximo/)).toBeNull();
+    fireEvent.changeText(screen.getByTestId("limite"), "11");
+    expect(screen.getByText(/não cobre o gasto máximo/)).toBeTruthy();
+    fireEvent.press(screen.getByTestId("salvar"));
+    await waitFor(() => expect(m.criarCampanha).toHaveBeenCalledTimes(1));
+  });
+
+  it.each([
+    ["sem a permissão Dinheiro", () => mockSaldo.mockRejectedValue(new ApiError(403, "ADMIN_PERMISSION_DENIED", "x"))],
+    ["sem o Asaas ligado", () => mockSaldo.mockResolvedValue({ asaas_connected: false, beneficiaries: [] })],
+  ])("%s, nada é dito sobre o saldo", async (_, preparar) => {
+    preparar();
+    render(<CampanhaForm {...props} />);
+    fireEvent.changeText(screen.getByTestId("teto"), "50000");
+    await waitFor(() => expect(mockSaldo).toHaveBeenCalled());
+    expect(screen.queryByText(/saldo do app/)).toBeNull();
+    expect(screen.queryByText(/não tem a permissão/)).toBeNull();
   });
 
   it("link mostra os parâmetros da bonificação (DEC-73) e manda REFERRAL_BONUS", async () => {

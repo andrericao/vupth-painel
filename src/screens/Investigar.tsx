@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { Leitura, Paginacao, Titulo } from "../components/leitura";
+import { Leitura, Paginacao, paginaQueExiste, Titulo } from "../components/leitura";
 import { CamposDePeriodo, usePeriodo } from "../components/periodo";
 import { Aviso, Botao, Campo, Cartao, Estado, Pilulas } from "../components/ui";
 import {
@@ -46,6 +46,8 @@ export function Investigar({ hoje }: { hoje?: string }) {
   const r = useCarga(`investigar:${from ?? ""}:${to ?? ""}:${tipo}:${status}:${pagina}`, () =>
     listarInvestigar({ from, to, type: tipo === "TODOS" ? undefined : tipo, status: status === "TODAS" ? undefined : status, page: pagina }),
   );
+  const existente = paginaQueExiste(pagina, r.dado, TAMANHO_PAGINA);
+  if (existente !== null) setPagina(existente);
   const chave = (o: OcorrenciaInvestigar) => `${o.type}:${o.payment_id}`;
 
   /** A nota é de uma ocorrência só: abrir outra começa em branco. */

@@ -23,9 +23,9 @@ function rodarTemaJs(guardado: string | null, falhar = false) {
 describe("tema sem piscar", () => {
   it("a CSP bloqueia script inline, então o index.html não tem nenhum", () => {
     expect(headers).toMatch(/script-src 'self';/);
-    const scripts = html.match(/<script\b[^>]*>/g) ?? [];
+    const scripts = html.match(/<script\b[^>]*>/gi) ?? [];
     expect(scripts.length).toBeGreaterThan(0);
-    scripts.forEach((s) => expect(s).toMatch(/\bsrc="/));
+    scripts.forEach((s) => expect(s).toMatch(/\bsrc="/i));
   });
 
   it("o tema.js entra no <head>, sem async nem defer", () => {

@@ -1,3 +1,6 @@
+import { fusoDeQuemVe } from "./fuso";
+
+/** O dia do sistema (campanhas, filtros e fechamento) é o de São Paulo; só o instante mostrado usa o fuso de quem vê. */
 const FUSO = "America/Sao_Paulo";
 
 /** O padrão único de valor em reais: "R$ 53,90", "R$ 1.234,56" (símbolo, espaço comum, vírgula, duas casas). */
@@ -11,6 +14,7 @@ export function dataCurta(iso: string): string {
   return new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", timeZone: FUSO }).format(new Date(iso));
 }
 
+/** Data e hora de um instante, no fuso de quem vê (DEC-274). */
 export function dataHora(iso: string): string {
   return new Intl.DateTimeFormat("pt-BR", {
     day: "2-digit",
@@ -18,7 +22,7 @@ export function dataHora(iso: string): string {
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-    timeZone: FUSO,
+    timeZone: fusoDeQuemVe(),
   }).format(new Date(iso));
 }
 
@@ -48,4 +52,9 @@ export function periodoSP(de: string | null, ate: string | null): { from?: strin
     from: de ? `${de}T00:00:00-03:00` : undefined,
     to: seguinte ? `${seguinte}T00:00:00-03:00` : undefined,
   };
+}
+
+/** O dia com o ano, em São Paulo: "01/12/26" (DEC-504, para distinguir as edições da mesma campanha). */
+export function dataComAno(iso: string): string {
+  return new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit", timeZone: FUSO }).format(new Date(iso));
 }

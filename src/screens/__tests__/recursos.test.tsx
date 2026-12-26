@@ -19,16 +19,16 @@ jest.mock("../../lib/admin", () => ({
 const m = R as jest.Mocked<typeof R>;
 const m2 = A as jest.Mocked<typeof A>;
 
-const split: R.Recurso = { key: "asaas_split", description: "Split", enabled: false, percent: 0, profiles: [], regions: [], accounts: [] };
+const split: R.Recurso = { key: "recurso_base", description: "Base", enabled: false, percent: 0, profiles: [], regions: [], accounts: [] };
 const taxa: R.Recurso = {
-  key: "profissional_paga_taxa",
+  key: "recurso_que_depende",
   enabled: false,
   percent: 0,
   profiles: ["PROFESSIONAL"],
   regions: [],
   accounts: [],
-  depends_on: "asaas_split",
-  article_path: "recursos/profissional-paga-taxa",
+  depends_on: "recurso_base",
+  article_path: "recursos/que-depende",
   updated_at: "2026-11-06T15:00:00Z",
 };
 
@@ -40,8 +40,8 @@ beforeEach(() => {
 
 async function abrirRevisao() {
   render(<Recursos />);
-  await screen.findByTestId("recurso-profissional_paga_taxa");
-  fireEvent.press(screen.getByTestId("editar-profissional_paga_taxa"));
+  await screen.findByTestId("recurso-recurso_que_depende");
+  fireEvent.press(screen.getByTestId("editar-recurso_que_depende"));
   fireEvent.press(screen.getByTestId("ligada-sim"));
   fireEvent.changeText(screen.getByTestId("motivo"), "piloto");
   fireEvent.press(screen.getByTestId("revisar"));
@@ -50,20 +50,20 @@ async function abrirRevisao() {
 describe("Recursos", () => {
   it("separa por perfil; chave sem perfil aparece em todas as seções", async () => {
     render(<Recursos />);
-    await screen.findByTestId("recurso-asaas_split");
-    expect(screen.getByText("Depende de asaas_split")).toBeTruthy();
-    expect(screen.getByText("Artigo: recursos/profissional-paga-taxa")).toBeTruthy();
+    await screen.findByTestId("recurso-recurso_base");
+    expect(screen.getByText("Depende de recurso_base")).toBeTruthy();
+    expect(screen.getByText("Artigo: recursos/que-depende")).toBeTruthy();
     fireEvent.press(screen.getByTestId("perfil-CLIENT"));
-    expect(screen.getByTestId("recurso-asaas_split")).toBeTruthy();
-    expect(screen.queryByTestId("recurso-profissional_paga_taxa")).toBeNull();
+    expect(screen.getByTestId("recurso-recurso_base")).toBeTruthy();
+    expect(screen.queryByTestId("recurso-recurso_que_depende")).toBeNull();
     fireEvent.press(screen.getByTestId("perfil-PROFESSIONAL"));
-    expect(screen.getByTestId("recurso-profissional_paga_taxa")).toBeTruthy();
+    expect(screen.getByTestId("recurso-recurso_que_depende")).toBeTruthy();
   });
 
   it("sem chave no perfil, avisa", async () => {
     m.listarRecursos.mockResolvedValue([taxa]);
     render(<Recursos />);
-    await screen.findByTestId("recurso-profissional_paga_taxa");
+    await screen.findByTestId("recurso-recurso_que_depende");
     fireEvent.press(screen.getByTestId("perfil-CLIENT"));
     expect(screen.getByTestId("vazio")).toBeTruthy();
   });
@@ -78,9 +78,9 @@ describe("Recursos", () => {
     expect(m.salvarRecurso).not.toHaveBeenCalled();
     fireEvent.changeText(screen.getByTestId("codigo"), "123456");
     fireEvent.press(screen.getByTestId("confirmar"));
-    await screen.findByText("Chave profissional_paga_taxa salva.");
+    await screen.findByText("Chave recurso_que_depende salva.");
     expect(m.salvarRecurso).toHaveBeenCalledWith(
-      "profissional_paga_taxa",
+      "recurso_que_depende",
       { enabled: true, percent: 0, profiles: ["PROFESSIONAL"], regions: [], accounts: [] },
       "piloto",
       "123456",
@@ -92,13 +92,13 @@ describe("Recursos", () => {
   it("avisa de chave sem público e de dependência desligada antes de confirmar", async () => {
     await abrirRevisao();
     expect(screen.getByText("Ligada com 0% e sem contas na lista: não vale para ninguém.")).toBeTruthy();
-    expect(screen.getByText("asaas_split está desligada: esta chave não vale para ninguém até ela ligar.")).toBeTruthy();
+    expect(screen.getByText("recurso_base está desligada: esta chave não vale para ninguém até ela ligar.")).toBeTruthy();
   });
 
   it("monta perfis, regiões e contas no pedido", async () => {
     render(<Recursos />);
-    await screen.findByTestId("recurso-asaas_split");
-    fireEvent.press(screen.getByTestId("editar-asaas_split"));
+    await screen.findByTestId("recurso-recurso_base");
+    fireEvent.press(screen.getByTestId("editar-recurso_base"));
     fireEvent.press(screen.getByTestId("ligada-sim"));
     fireEvent.changeText(screen.getByTestId("porcentagem"), "25");
     fireEvent.press(screen.getByTestId("perfis-CLIENT"));
@@ -112,7 +112,7 @@ describe("Recursos", () => {
     fireEvent.press(screen.getByTestId("confirmar"));
     await waitFor(() =>
       expect(m.salvarRecurso).toHaveBeenCalledWith(
-        "asaas_split",
+        "recurso_base",
         { enabled: true, percent: 25, profiles: ["ESTABLISHMENT"], regions: ["SP", "Campinas"], accounts: ["11111111-2222-3333-4444-555555555555"] },
         "piloto",
         "123456",
@@ -122,8 +122,8 @@ describe("Recursos", () => {
 
   it("não revisa sem motivo, com campo errado ou sem mudança", async () => {
     render(<Recursos />);
-    await screen.findByTestId("recurso-asaas_split");
-    fireEvent.press(screen.getByTestId("editar-asaas_split"));
+    await screen.findByTestId("recurso-recurso_base");
+    fireEvent.press(screen.getByTestId("editar-recurso_base"));
     fireEvent.press(screen.getByTestId("revisar"));
     expect(screen.getByText("Diga o motivo da mudança.")).toBeTruthy();
     fireEvent.changeText(screen.getByTestId("motivo"), "x");
@@ -158,22 +158,22 @@ describe("Recursos", () => {
       { changed_by: "abcdef12-0000", changed_at: "2026-11-06T15:00:00Z", reason: "piloto", second_factor: true, previous: split, current: { ...split, enabled: true } },
     ]);
     render(<Recursos />);
-    await screen.findByTestId("recurso-asaas_split");
-    fireEvent.press(screen.getByTestId("historico-asaas_split"));
+    await screen.findByTestId("recurso-recurso_base");
+    fireEvent.press(screen.getByTestId("historico-recurso_base"));
     await screen.findByTestId("mudanca-2026-11-06T15:00:00Z");
-    expect(m.lerHistoricoDoRecurso).toHaveBeenCalledWith("asaas_split");
+    expect(m.lerHistoricoDoRecurso).toHaveBeenCalledWith("recurso_base");
     expect(screen.getByText(/#abcdef12 · com segundo fator/)).toBeTruthy();
     expect(screen.getByText("Motivo: piloto")).toBeTruthy();
     expect(screen.getByText(/Depois: Ligada/)).toBeTruthy();
-    fireEvent.press(screen.getByTestId("historico-asaas_split"));
+    fireEvent.press(screen.getByTestId("historico-recurso_base"));
     expect(screen.queryByText("Motivo: piloto")).toBeNull();
   });
 
   it("chave que nunca mudou diz isso", async () => {
     m.lerHistoricoDoRecurso.mockResolvedValue([]);
     render(<Recursos />);
-    await screen.findByTestId("recurso-asaas_split");
-    fireEvent.press(screen.getByTestId("historico-asaas_split"));
+    await screen.findByTestId("recurso-recurso_base");
+    fireEvent.press(screen.getByTestId("historico-recurso_base"));
     await screen.findByTestId("sem-historico");
   });
 });

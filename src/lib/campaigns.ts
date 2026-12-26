@@ -67,6 +67,8 @@ export type CampaignRequest = {
 } & Bonificacao<null>;
 
 export const listarCampanhas = () => api<Campaign[]>("/admin/campaigns");
+/** Da campanha inteira, sem seguir from/to. O Backend já soma em `others` o bairro com menos de 5 pessoas (DEC-113). */
+export type FunilPorBairro = { items: { neighborhood: string; city?: string; uf?: string; people: number }[]; others: number | null };
 export type Funil = {
   campaign_id: string;
   name: string;
@@ -79,6 +81,7 @@ export type Funil = {
   first_cut_done: number;
   redeemed: number;
   redeemers: { name: string; redeemed_at: string }[];
+  by_neighborhood?: FunilPorBairro;
 };
 export const lerFunil = (id: string) => api<Funil>(`/admin/campaigns/${id}/funnel`);
 /** GET /admin/campaigns/balance (CAMPAIGNS): generated = locked + to_pay + paid; prêmio de teste fica fora. */
@@ -215,6 +218,19 @@ export function numero(texto: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+/**
+ * O máximo que o cupom pode custar ao app: o teto de gasto ou, com desconto em R$, valor × vagas que restam; com os dois,
+ * o menor. Nulo quando não dá para saber (sem teto e sem limite, desconto em %) e na bonificação, que não é cupom.
+ */
+export function gastoMaximo(f: Formulario, jaAceitaram = 0): number | null {
+  if (f.modo === "link") return null;
+  const valor = f.beneficio === "reais" ? numero(f.valor) : null;
+  const limite = numero(f.limite);
+  const porVagas = valor !== null && limite !== null ? valor * Math.max(0, limite - jaAceitaram) : null;
+  const custos = [numero(f.teto), porVagas].filter((x) => x !== null);
+  return custos.length ? Math.min(...custos) : null;
+}
+
 /** As mesmas regras do AdminCampaignService, para o erro aparecer no campo antes do 422. */
 export function validar(f: Formulario): Partial<Record<keyof Formulario, string>> {
   const erros: Partial<Record<keyof Formulario, string>> = {};
@@ -335,6 +351,11 @@ export function descreverBeneficio(c: Campaign): string {
 export function ocupacao(c: Campaign): number | null {
   if (!c.max_redemptions) return null;
   return Math.min(1, c.redemptions / c.max_redemptions);
+}
+
+/** DEC-124: sem vaga é “Esgotada”; fora do prazo é “Encerrada” (o Backend já manda ENDED). Pausada continua pausada. */
+export function nomeDoEstado(c: Campaign): string {
+  return c.status === "RUNNING" && ocupacao(c) === 1 ? "Esgotada" : NOME_STATUS[c.status];
 }
 
 /** 1 = segunda … 7 = domingo (o dia da semanal no Backend). */

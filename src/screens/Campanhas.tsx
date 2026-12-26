@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 
 import { Dica, Leitura, Numero } from "../components/leitura";
 import { useCarga } from "../lib/useCarga";
-import { Aviso, Barra, Botao, Carregando, Cartao, Estado, Pilulas } from "../components/ui";
+import { Aviso, Barra, Botao, Carregando, Estado, Pilulas } from "../components/ui";
 import {
   descreverBeneficio,
   comoParticipar,
@@ -12,15 +12,16 @@ import {
   lerFunil,
   listarCampanhas,
   NOME_PUBLICO,
-  NOME_STATUS,
+  nomeDoEstado,
   ocupacao,
   pausarCampanha,
   retomarCampanha,
   type Campaign,
   type CampaignStatus,
+  type FunilPorBairro,
 } from "../lib/campaigns";
 import { gastam, itemDaCampanha } from "../lib/simulacao";
-import { dataCurta, formatarReais, maisNovoPrimeiro } from "../lib/format";
+import { dataComAno, dataCurta, formatarReais, maisNovoPrimeiro } from "../lib/format";
 import { BalancoDeCampanhas } from "./BalancoDeCampanhas";
 import { CampanhaForm } from "./CampanhaForm";
 
@@ -188,23 +189,48 @@ export function Campanhas({ hoje }: { hoje: string }) {
               onErro={setErro}
             />
           ))}
-
-          <Cartao titulo="Funil da campanha">
-            <Text className="text-vupth-textSecondary">
-              O funil link aberto → conta criada → corte concluído chega com o Backend.
-            </Text>
-            <Estado tom="atencao" texto="Espera o Backend: o funil da campanha" />
-          </Cartao>
         </>
       )}
     </View>
   );
 }
 
-type LinhaProps = { c: Campaign; nova: boolean; onEditar: () => void; onMudou: (c: Campaign) => void; onErro: (m: string) => void };
+type LinhaProps = { c: Campaign; nova: boolean; onEditar: () => void; onMudou: (c: Campaign) => void; onErro: (m: string | null) => void };
 
 const DICA_FUNIL =
   "O clique do link só passa a ser medido com o compartilhe-e-ganhe. A conta criada conta as indicações da janela da campanha: campanhas de link que se sobrepõem contam as mesmas contas. O corte concluído conta clientes indicados distintos com bonificação desta campanha.";
+
+const DICA_BAIRRO =
+  "Conta quem resgatou o cupom e o indicado que concluiu o corte, cada pessoa uma vez, pelo endereço principal. Bairro com menos de 5 pessoas não aparece sozinho: entra em Outros, junto com quem não tem endereço.";
+
+/** De onde são as pessoas da campanha, só por bairro e somado (DEC-113). */
+function PorBairro({ id, bairros }: { id: string; bairros: FunilPorBairro }) {
+  const { items, others } = bairros;
+  return (
+    <View testID={`bairros-${id}`} className="gap-1">
+      <View className="flex-row items-center gap-2">
+        <Text className="font-heading text-vupth-textPrimary">Por bairro</Text>
+        <Dica rotulo="Por bairro" texto={DICA_BAIRRO} />
+      </View>
+      <Text className="text-xs text-vupth-textSecondary">Vale para a campanha inteira, não para o período.</Text>
+      {items.map((b) => (
+        <Text key={`${b.neighborhood}-${b.city}-${b.uf}`} testID="bairro" className="text-sm text-vupth-textSecondary">
+          {[b.neighborhood, [b.city, b.uf].filter(Boolean).join("/")].filter(Boolean).join(", ")} · {b.people}
+        </Text>
+      ))}
+      {others != null ? (
+        <Text testID="bairro-outros" className="text-sm text-vupth-textSecondary">
+          Outros · {others}
+        </Text>
+      ) : null}
+      {!items.length && others == null ? (
+        <Text testID="bairros-poucos" className="text-sm text-vupth-textSecondary">
+          Aparece quando a campanha tiver pelo menos 5 pessoas.
+        </Text>
+      ) : null}
+    </View>
+  );
+}
 
 /** Funil da campanha: link aberto, conta criada, corte concluído e resgates, com o nome de quem resgatou. */
 function Funil({ id }: { id: string }) {
@@ -225,6 +251,7 @@ function Funil({ id }: { id: string }) {
               <Numero rotulo="Corte concluído" valor={String(f.first_cut_done)} />
               <Numero rotulo="Resgates" valor={String(f.redeemed)} />
             </View>
+            {f.by_neighborhood ? <PorBairro id={id} bairros={f.by_neighborhood} /> : null}
             {f.redeemers.length ? (
               maisNovoPrimeiro(f.redeemers, (x) => x.redeemed_at).map((x) => (
                 <Text key={`${x.name}-${x.redeemed_at}`} className="text-sm text-vupth-textSecondary">
@@ -253,6 +280,7 @@ function LinhaCampanha({ c, nova, onEditar, onMudou, onErro }: LinhaProps) {
 
   async function agir(acao: (id: string) => Promise<Campaign>) {
     setOcupado(true);
+    onErro(null);
     try {
       onMudou(await acao(c.id));
     } catch (e) {
@@ -268,10 +296,10 @@ function LinhaCampanha({ c, nova, onEditar, onMudou, onErro }: LinhaProps) {
       <View className="flex-row flex-wrap items-center justify-between gap-2">
         <Text className="text-lg font-heading text-vupth-textPrimary">{c.name}</Text>
         {nova ? <Estado tom="ok" texto="Criada agora" /> : null}
-        <Estado tom={TOM[c.status]} texto={NOME_STATUS[c.status]} />
+        <Estado tom={nomeDoEstado(c) === "Esgotada" ? "atencao" : TOM[c.status]} texto={nomeDoEstado(c)} />
       </View>
       <Text className="text-vupth-textSecondary">
-        {descreverBeneficio(c)} · {c.visibility === "PRIVATE" ? "Privada" : "Pública"} · {NOME_PUBLICO[c.audience ?? "TODOS"]} · {dataCurta(c.starts_at)} a {dataCurta(c.ends_at)}
+        {descreverBeneficio(c)} · {c.visibility === "PRIVATE" ? "Privada" : "Pública"} · {NOME_PUBLICO[c.audience ?? "TODOS"]} · {dataComAno(c.starts_at)} a {dataComAno(c.ends_at)}
       </Text>
       {c.code ? <Codigo id={c.id} codigo={c.code} /> : null}
       {bonificacao ? <Text className="text-sm text-vupth-textSecondary">{bonificacao}</Text> : null}
