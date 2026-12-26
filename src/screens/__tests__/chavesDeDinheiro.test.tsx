@@ -32,7 +32,7 @@ beforeEach(() => {
   m.ligarAsaas.mockReset();
   m.mudarDividaReal.mockReset();
   sessionStorage.clear();
-  salvarSessao({ accessToken: "P", refreshToken: "", nome: "Ana", email: "a@b.c" });
+  salvarSessao({ accessToken: "P", nome: "Ana", email: "a@b.c" });
   guardarPermissoes(["FINANCE", PERMISSAO_DO_DONO]);
   m.lerConexaoAsaas.mockResolvedValue({ connected: false, mode: "SANDBOX", configured: true });
   m.lerValorMinimo.mockResolvedValue({ min_price: 5 });

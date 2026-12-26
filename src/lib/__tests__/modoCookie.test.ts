@@ -68,7 +68,7 @@ describe("ligado", () => {
     const init = fetchMock.mock.calls[0][1];
     expect(init.headers["X-Auth-Mode"]).toBe("cookie");
     expect(init.credentials).toBe("include");
-    expect(s).toMatchObject({ accessToken: "", refreshToken: "", cookie: true, nome: "Ana", pendente: true });
+    expect(s).toMatchObject({ accessToken: "", cookie: true, nome: "Ana", pendente: true });
     expect(sessionStorage.getItem("vupth-painel:sessao")).not.toContain("tokens");
     expect(lerSessao()).not.toBeNull();
   });

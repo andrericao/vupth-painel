@@ -83,7 +83,7 @@ describe("admin", () => {
   it("guarda as permissões na sessão", () => {
     guardarPermissoes(["X"]);
     expect(lerSessao()).toBeNull();
-    salvarSessao({ accessToken: "t", refreshToken: "r", nome: "A", email: "a@x.com" });
+    salvarSessao({ accessToken: "t", nome: "A", email: "a@x.com" });
     guardarPermissoes(["OVERVIEW", "USERS"]);
     expect(lerSessao()?.permissoes).toEqual(["OVERVIEW", "USERS"]);
   });
