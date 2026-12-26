@@ -365,6 +365,55 @@ describe("Campanhas", () => {
     expect(screen.getByText("9")).toBeTruthy();
   });
 
+  // DEC-113: só por bairro, somado; quem esconde o bairro com menos de 5 pessoas é o servidor.
+  it.each([
+    {
+      caso: "bairros e outros, na ordem do servidor",
+      bairros: { items: [{ neighborhood: "Centro", city: "Santos", uf: "SP", people: 12 }, { neighborhood: "Boqueirão", city: "Santos", uf: "SP", people: 5 }], others: 7 },
+      linhas: ["Centro, Santos/SP · 12", "Boqueirão, Santos/SP · 5"],
+      outros: "Outros · 7",
+    },
+    {
+      caso: "nada escondido, sem a linha Outros; bairro sem cidade não deixa vírgula sobrando",
+      bairros: { items: [{ neighborhood: "Centro", people: 6 }], others: null },
+      linhas: ["Centro · 6"],
+      outros: null,
+    },
+    { caso: "todo mundo em outros", bairros: { items: [], others: 9 }, linhas: [], outros: "Outros · 9" },
+    { caso: "menos de 5 pessoas na campanha", bairros: { items: [], others: null }, linhas: [], outros: null },
+    { caso: "Backend sem o campo", bairros: undefined, linhas: null, outros: null },
+  ])("funil por bairro: $caso", async ({ bairros, linhas, outros }) => {
+    m.listarCampanhas.mockResolvedValue([campanha()]);
+    m.lerFunil.mockResolvedValue({
+      campaign_id: "c1",
+      name: "Lançamento",
+      type: "DISCOUNT",
+      from: "2026-10-16T03:00:00Z",
+      to: "2026-11-16T03:00:00Z",
+      link_opened: null,
+      link_opened_measured: false,
+      accounts_created: 0,
+      first_cut_done: 0,
+      redeemed: 0,
+      redeemers: [],
+      by_neighborhood: bairros,
+    });
+    render(<Campanhas hoje="2026-10-16" />);
+    fireEvent.press(await screen.findByTestId("funil-abrir-c1"));
+    await screen.findByTestId("sem-resgates-c1");
+    if (!linhas) {
+      expect(screen.queryByTestId("bairros-c1")).toBeNull();
+      return;
+    }
+    expect(screen.getByText("Vale para a campanha inteira, não para o período.")).toBeTruthy();
+    const vistas = screen.queryAllByTestId("bairro");
+    expect(vistas).toHaveLength(linhas.length);
+    linhas.forEach((l, i) => expect(vistas[i]).toHaveTextContent(l));
+    if (outros) expect(screen.getByTestId("bairro-outros")).toHaveTextContent(outros);
+    else expect(screen.queryByTestId("bairro-outros")).toBeNull();
+    expect(screen.queryAllByTestId("bairros-poucos")).toHaveLength(!linhas.length && !outros ? 1 : 0);
+  });
+
   it("sem campanha nenhuma", async () => {
     m.listarCampanhas.mockResolvedValue([]);
     render(<Campanhas hoje="2026-10-16" />);
