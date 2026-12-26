@@ -53,10 +53,10 @@ beforeEach(() => {
   });
 });
 
-type Caso = { nome: string; Tela: () => React.JSX.Element; abrir: string[]; texto?: [string, string]; confirmar: string; rota: string; com: string[] };
+type Caso = { nome: string; Tela: () => React.JSX.Element; abrir: string[]; texto?: [string, string]; confirmar: string; rota: string; com: (string | number)[] };
 const CASOS: Caso[] = [
-  { nome: "A pagar, uma campanha", Tela: APagarEPagos, abrir: ["pagar-c1-p1"], confirmar: "confirmar-c1-p1", rota: "marcarCampanhaPaga", com: ["c1", "p1", ""] },
-  { nome: "A pagar, tudo da pessoa", Tela: APagarEPagos, abrir: ["pagar-tudo-p1"], confirmar: "confirmar-p1", rota: "marcarPessoaPaga", com: ["p1", ""] },
+  { nome: "A pagar, uma campanha", Tela: APagarEPagos, abrir: ["pagar-c1-p1"], confirmar: "confirmar-c1-p1", rota: "marcarCampanhaPaga", com: ["c1", "p1", "", 10] },
+  { nome: "A pagar, tudo da pessoa", Tela: APagarEPagos, abrir: ["pagar-tudo-p1"], confirmar: "confirmar-p1", rota: "marcarPessoaPaga", com: ["p1", "", 20] },
   {
     nome: "Pagos, estornar",
     Tela: APagarEPagos,
