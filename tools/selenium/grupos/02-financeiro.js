@@ -3,7 +3,7 @@
  * que mexem no dinheiro do staging que as outras equipes usam. O que pede essas ações fica anotado no relatório.
  * Itens do 🧪 Teste: aba-totais-e-contas, aba-asaas, recursos-sem-as-duas-chaves, confirmar-pagamento-de-multa,
  * pagamentos-contestados, multas-contestadas, a-pagar-da-semana, a-pagar-e-pagos, quem-realmente-cortou,
- * teto-de-busca-12-meses.
+ * teto-de-busca-12-meses, totais-batem-com-o-servidor (DEC-573).
  */
 const assert = require("assert");
 const { By } = require("selenium-webdriver");
@@ -33,6 +33,26 @@ async function listaOuVazio(ctx, prefixo, vazio = "vazio") {
   const temVazio = (await ctx.driver.findElements(By.css(`[data-testid="${vazio}"]`))).length > 0;
   assert.ok(linhas.length > 0 !== temVazio, `${prefixo}: ${linhas.length} linhas e vazio=${temVazio}`);
   return linhas;
+}
+
+/** Os valores em reais de um texto, em centavos. */
+const reais = (texto) => [...texto.replace(/\u00a0/g, " ").matchAll(/(-?)R\$\s*(-?)([\d.]+),(\d{2})/g)].map((m) => (m[1] || m[2] ? -1 : 1) * Number(m[3].replace(/\./g, "") + m[4]));
+const somar = (valores) => valores.reduce((a, b) => a + b, 0);
+
+/** O texto de cada linha cujo testID casa com o padrão. */
+async function linhasDe(ctx, padrao) {
+  const textos = [];
+  for (const id of await idsQueComecamCom(ctx, padrao.source.match(/^\^([a-z]+-)/)[1])) {
+    if (padrao.test(id)) textos.push(await ctx.textoDe(id));
+  }
+  return textos;
+}
+
+/** DEC-573: o total do topo (vem do servidor) é a soma das linhas da tela. */
+async function conferirTotal(ctx, rotulo, valores) {
+  const total = reais(await ctx.textoDe(`numero-${rotulo}`)).pop();
+  assert.strictEqual(total, somar(valores), `${rotulo}: servidor ${total} centavos, soma da tela ${somar(valores)} (${valores.length} linhas)`);
+  ctx.anotar(`${rotulo}: ${total} centavos = soma de ${valores.length} linhas`);
 }
 
 module.exports = {
@@ -153,6 +173,38 @@ module.exports = {
           await ctx.esperarCarregar(60000);
         }
         await ctx.print("filtros");
+      },
+    },
+    {
+      item: "totais-batem-com-o-servidor",
+      async rodar(ctx) {
+        const um = (textos, achar = (t) => reais(t)[0]) => textos.map(achar);
+        await abrir(ctx, "a-pagar");
+        // A linha da pessoa traz o total dela primeiro; as campanhas vêm como "nome · R$".
+        const pessoas = await linhasDe(ctx, /^pessoa-/);
+        const itens = pessoas.flatMap((t) => reais((t.match(/·\s*R\$\s*[\d.]+,\d{2}/g) ?? []).join(" ")));
+        await conferirTotal(ctx, "Total a pagar", itens);
+        await ctx.apertar("aba-pagos");
+        await ctx.esperarCarregar(60000);
+        await conferirTotal(ctx, "Pago no período", um(await linhasDe(ctx, /^resumo-/)));
+        await abrir(ctx, "premios");
+        await conferirTotal(ctx, "A liberar", um(await linhasDe(ctx, /^premio-/)));
+        await ctx.apertar("visao-cortes");
+        await ctx.esperarCarregar(60000);
+        if ((await textoDaPagina(ctx)).includes("Mostrando só os")) ctx.anotar("Valor real: lista cortada no limite, não dá para somar");
+        else await conferirTotal(ctx, "Valor real", um(await linhasDe(ctx, /^corte-/)));
+        await abrir(ctx, "dividas");
+        await conferirTotal(ctx, "Real em aberto", um(await linhasDe(ctx, /^divida-.*-real$/)));
+        await conferirTotal(ctx, "Simulado", um(await linhasDe(ctx, /^divida-.*-simulada$/)));
+        await abrir(ctx, "campanhas");
+        await ctx.apertar("visao-balanco");
+        await ctx.ver("numero-Gerado", 60000);
+        const balanco = await linhasDe(ctx, /^balanco-(?!campanha)/);
+        for (const [rotulo, palavra] of [["Gerado", "gerado"], ["Travado", "Travado"], ["A pagar", "a pagar"], ["Pago", "pago"]]) {
+          const valores = balanco.map((t) => reais(t.match(new RegExp(`${palavra} R\\$\\s*[\\d.]+,\\d{2}`))[0])[0]);
+          await conferirTotal(ctx, rotulo, valores);
+        }
+        await ctx.print("balanco");
       },
     },
     {

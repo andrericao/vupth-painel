@@ -21,6 +21,9 @@ jest.mock("../../lib/admin", () => ({
   lerConexaoAsaas: jest.fn(),
   lerRelatorioAsaas: jest.fn(),
   estornarAtendimento: jest.fn(),
+  totalALiberar: () => Promise.resolve(null),
+  totalDasDividas: () => Promise.resolve(null),
+  totalDosPagamentos: () => Promise.resolve(null),
 }));
 const m = A as unknown as Record<string, jest.Mock>;
 

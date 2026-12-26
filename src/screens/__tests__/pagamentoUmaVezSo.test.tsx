@@ -26,6 +26,9 @@ jest.mock("../../lib/admin", () => ({
   lerRelatorioAsaas: jest.fn(),
   estornarAtendimento: jest.fn(),
   totaisAPagar: jest.fn(),
+  totalDosPagamentos: jest.fn(),
+  totalALiberar: jest.fn(),
+  totalDasDividas: jest.fn(),
 }));
 const m = A as unknown as Record<string, jest.Mock>;
 
@@ -40,6 +43,9 @@ beforeEach(() => {
   m.resumirPagamentos.mockResolvedValue([]);
   // Sem a rota dos totais, a tela soma como antes.
   m.totaisAPagar.mockResolvedValue(null);
+  m.totalDosPagamentos.mockResolvedValue(null);
+  m.totalALiberar.mockResolvedValue(null);
+  m.totalDasDividas.mockResolvedValue(null);
   m.listarPremiosPendentes.mockResolvedValue([premio]);
   m.lerDividaReal.mockResolvedValue({ real: true });
   m.listarDividas.mockResolvedValue([{ professional_id: "p1", amount: 35.5, simulated: false }]);

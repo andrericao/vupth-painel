@@ -3,9 +3,10 @@ import { Text, View } from "react-native";
 
 import { Dica, Leitura, Numero, Titulo } from "../components/leitura";
 import { Aviso, Botao, Cartao, Pilulas } from "../components/ui";
-import { liberarPremio, listarPremiosPendentes } from "../lib/admin";
+import { liberarPremio, listarPremiosPendentes, totalALiberar } from "../lib/admin";
 import { ApiError } from "../lib/api";
 import { formatarReais } from "../lib/format";
+import { somar } from "../lib/totais";
 import { mensagemDe, useCarga } from "../lib/useCarga";
 import { QuemCortou } from "./QuemCortou";
 
@@ -32,16 +33,21 @@ export function Premios() {
   );
 }
 
+async function lerALiberar() {
+  const [itens, totais] = await Promise.all([listarPremiosPendentes(), totalALiberar()]);
+  return { itens, totais };
+}
+
 /** Esperando a liberação, por campanha e por pessoa. */
 function ALiberar() {
-  const lista = useCarga("premios-pendentes", listarPremiosPendentes);
+  const lista = useCarga("premios-pendentes", lerALiberar);
   const [confirmar, setConfirmar] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
 
-  const itens = lista.dado ?? [];
-  const total = itens.reduce((s, p) => s + p.amount, 0);
+  const itens = lista.dado?.itens ?? [];
+  const total = lista.dado?.totais?.total ?? somar(itens.map((p) => p.amount));
   const chave = (p: { campaign_id: string; beneficiary_id: string }) => `${p.campaign_id}-${p.beneficiary_id}`;
 
   async function liberar(campaignId: string, beneficiaryId: string) {

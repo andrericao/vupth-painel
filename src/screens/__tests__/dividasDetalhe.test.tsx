@@ -9,6 +9,7 @@ jest.mock("../../lib/admin", () => ({
   listarDividas: jest.fn(),
   lerDetalheDaDivida: jest.fn(),
   lerConexaoAsaas: jest.fn(),
+  totalDasDividas: () => Promise.resolve(null),
 }));
 const m = A as jest.Mocked<typeof A>;
 

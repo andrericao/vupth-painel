@@ -30,6 +30,7 @@ jest.mock("../../lib/campaigns", () => ({
   pausarCampanha: jest.fn(),
   retomarCampanha: jest.fn(),
   encerrarCampanha: jest.fn(),
+  totaisDoBalanco: () => Promise.resolve(null),
 }));
 
 const mockSaldo = jest.fn();

@@ -48,6 +48,9 @@ jest.mock("../../lib/admin", () => ({
   iniciarTeste: jest.fn(),
   tirarDoTeste: jest.fn(),
   finalizarTeste: jest.fn(),
+  totalALiberar: () => Promise.resolve(null),
+  totalDasDividas: () => Promise.resolve(null),
+  totalDosPremios: () => Promise.resolve(null),
 }));
 jest.mock("../../lib/lucro", () => ({ ...jest.requireActual("../../lib/lucro"), buscarLucro: jest.fn() }));
 jest.mock("../../lib/auth", () => ({

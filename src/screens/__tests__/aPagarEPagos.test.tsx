@@ -14,6 +14,7 @@ jest.mock("../../lib/admin", () => ({
   marcarCampanhaPaga: jest.fn(),
   marcarPessoaPaga: jest.fn(),
   estornarPagamento: jest.fn(),
+  totalDosPagamentos: () => Promise.resolve(null),
 }));
 jest.mock("../../lib/format", () => ({ ...jest.requireActual("../../lib/format"), hojeSP: () => "2026-11-13" }));
 const m = A as jest.Mocked<typeof A>;

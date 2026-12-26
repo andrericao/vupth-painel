@@ -1,5 +1,6 @@
 import { api } from "./api";
 import { PERMISSAO_DO_DONO } from "./session";
+import { totalPronto } from "./totais";
 
 // Contrato do Backend: leituras do painel (ab87121, 208d75f, 32ac726). Cada rota exige a sua permissão (403 ADMIN_PERMISSION_DENIED).
 export type Janela = { from: string; to: string };
@@ -235,6 +236,9 @@ export const listarDividas = () => api<DividaLinha[]>("/admin/debts");
 export const quitarDivida = (professionalId: string) =>
   api<{ settled_amount: number }>(`/admin/debts/${professionalId}/settle`, { method: "POST" });
 export const listarPremiosPendentes = () => api<PremioPendente[]>("/admin/referrals/pending-release");
+export type TotalDePremios = { total: number; credits: number };
+export const totalALiberar = () => totalPronto<TotalDePremios>("/admin/referrals/pending-release/totals");
+export const totalDasDividas = () => totalPronto<{ real: number; simulated: number }>("/admin/debts/totals");
 export const liberarPremio = (campaign_id: string, beneficiary_id?: string) =>
   api<{ released_credits: number; released_at: string }>("/admin/referrals/release", { method: "POST", body: { campaign_id, beneficiary_id } });
 /** GET /admin/penalty-payments (FINANCE): multas pagas avulso por Pix do app, aguardando a confirmação. */
@@ -370,6 +374,10 @@ export type PremioLinha = {
 };
 export const LIMITE_DE_PREMIOS = 500;
 export type FiltroDePremios = Periodo & { status?: EstadoDoPremio; include_test?: boolean };
+/** Conta o filtro inteiro, além das linhas mostradas; prêmio de teste nunca entra. */
+export const totalDosPremios = (f: Omit<FiltroDePremios, "include_test">) =>
+  totalPronto<TotalDePremios>(`/admin/referrals/credits/totals${consulta(f)}`);
+export const totalDosPagamentos = (p: Periodo) => totalPronto<{ to_pay: number; paid: number }>(`/admin/referrals/payments/totals${consulta(p)}`);
 /** include_test só vai quando ligado: sem ele, o Backend deixa o prêmio de teste de fora. */
 export const listarPremios = ({ include_test, ...f }: FiltroDePremios) =>
   api<PremioLinha[]>(`/admin/referrals/credits${consulta({ ...f, include_test: include_test ? "true" : undefined })}`);
