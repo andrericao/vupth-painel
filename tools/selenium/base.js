@@ -74,7 +74,10 @@ function criarContexto(driver, pasta) {
       return driver.executeScript(
         "const e = arguments[0], r = e.getBoundingClientRect();" +
           "if (r.width === 0 || r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) return false;" +
-          "const p = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!p && (p === e || e.contains(p) || p.contains(e));",
+          // O elementFromPoint pula quem tem pointer-events: none (a dica do menu): liga só durante a pergunta.
+          "const antes = e.style.pointerEvents; e.style.pointerEvents = 'auto';" +
+          "const p = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); e.style.pointerEvents = antes;" +
+          "return !!p && (p === e || e.contains(p) || p.contains(e));",
         el,
       );
     },
