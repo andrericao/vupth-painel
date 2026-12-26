@@ -25,6 +25,7 @@ jest.mock("../../lib/admin", () => ({
   lerConexaoAsaas: jest.fn(),
   lerRelatorioAsaas: jest.fn(),
   estornarAtendimento: jest.fn(),
+  totaisAPagar: jest.fn(),
 }));
 const m = A as unknown as Record<string, jest.Mock>;
 
@@ -37,6 +38,8 @@ beforeEach(() => {
     { id: "l1", professional_id: "p1", type: "PAYMENT", amount: 10, paid_at: "2026-11-05T10:00:00-03:00", reversed: false },
   ]);
   m.resumirPagamentos.mockResolvedValue([]);
+  // Sem a rota dos totais, a tela soma como antes.
+  m.totaisAPagar.mockResolvedValue(null);
   m.listarPremiosPendentes.mockResolvedValue([premio]);
   m.lerDividaReal.mockResolvedValue({ real: true });
   m.listarDividas.mockResolvedValue([{ professional_id: "p1", amount: 35.5, simulated: false }]);
@@ -50,10 +53,10 @@ beforeEach(() => {
   });
 });
 
-type Caso = { nome: string; Tela: () => React.JSX.Element; abrir: string[]; texto?: [string, string]; confirmar: string; rota: string; com: string[] };
+type Caso = { nome: string; Tela: () => React.JSX.Element; abrir: string[]; texto?: [string, string]; confirmar: string; rota: string; com: (string | number)[] };
 const CASOS: Caso[] = [
-  { nome: "A pagar, uma campanha", Tela: APagarEPagos, abrir: ["pagar-c1-p1"], confirmar: "confirmar-c1-p1", rota: "marcarCampanhaPaga", com: ["c1", "p1", ""] },
-  { nome: "A pagar, tudo da pessoa", Tela: APagarEPagos, abrir: ["pagar-tudo-p1"], confirmar: "confirmar-p1", rota: "marcarPessoaPaga", com: ["p1", ""] },
+  { nome: "A pagar, uma campanha", Tela: APagarEPagos, abrir: ["pagar-c1-p1"], confirmar: "confirmar-c1-p1", rota: "marcarCampanhaPaga", com: ["c1", "p1", "", 10] },
+  { nome: "A pagar, tudo da pessoa", Tela: APagarEPagos, abrir: ["pagar-tudo-p1"], confirmar: "confirmar-p1", rota: "marcarPessoaPaga", com: ["p1", "", 20] },
   {
     nome: "Pagos, estornar",
     Tela: APagarEPagos,
