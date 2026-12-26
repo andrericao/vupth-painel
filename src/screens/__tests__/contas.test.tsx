@@ -82,4 +82,13 @@ describe("Contas", () => {
     render(<Contas hoje="2026-10-24" />);
     await waitFor(() => expect(screen.getByText("falhou")).toBeTruthy());
   });
+
+  it("da aba de uma conta volta para Totais", async () => {
+    render(<Contas hoje="2026-10-24" />);
+    fireEvent.press(await screen.findByTestId("aba-ASAAS"));
+    await waitFor(() => expect(screen.getByTestId("dados-da-conta")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("aba-all"));
+    await waitFor(() => expect(screen.getByTestId("conta-PJ")).toBeTruthy());
+    expect(screen.queryByTestId("dados-da-conta") === null).toBe(true);
+  });
 });

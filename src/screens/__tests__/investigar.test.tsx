@@ -130,4 +130,14 @@ describe("Investigar", () => {
     render(<Investigar hoje="2026-12-07" />);
     expect(await screen.findByTestId("vazio")).toBeTruthy();
   });
+
+  it("outra falha ao marcar mostra o aviso e a ocorrência continua aberta", async () => {
+    m.listarInvestigar.mockResolvedValue(pagina([aberta]));
+    m.resolverInvestigar.mockRejectedValue(new ApiError(500, "INTERNAL_ERROR", "Não deu para gravar."));
+    render(<Investigar hoje="2026-12-07" />);
+    fireEvent.press(await screen.findByTestId("resolver-PAID_TWICE:pg1"));
+    fireEvent.press(screen.getByTestId("confirmar-PAID_TWICE:pg1"));
+    expect(await screen.findByText("Não deu para gravar.")).toBeTruthy();
+    expect(screen.getByTestId("ocorrencia-PAID_TWICE:pg1")).toBeTruthy();
+  });
 });
