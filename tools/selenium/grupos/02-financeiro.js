@@ -197,6 +197,7 @@ module.exports = {
         await conferirTotal(ctx, "Real em aberto", um(await linhasDe(ctx, /^divida-.*-real$/)));
         await conferirTotal(ctx, "Simulado", um(await linhasDe(ctx, /^divida-.*-simulada$/)));
         await abrir(ctx, "campanhas");
+        await ctx.apertar("visao-balanco");
         await ctx.ver("numero-Gerado", 60000);
         const balanco = await linhasDe(ctx, /^balanco-(?!campanha)/);
         for (const [rotulo, palavra] of [["Gerado", "gerado"], ["Travado", "Travado"], ["A pagar", "a pagar"], ["Pago", "pago"]]) {
